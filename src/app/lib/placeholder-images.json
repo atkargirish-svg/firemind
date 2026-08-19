@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "doctor-1",
+      "description": "Medical professional portrait",
+      "imageUrl": "https://picsum.photos/seed/doctor1/200/200",
+      "imageHint": "doctor medical"
+    },
+    {
+      "id": "patient-1",
+      "description": "Patient avatar",
+      "imageUrl": "https://picsum.photos/seed/patient1/200/200",
+      "imageHint": "person patient"
+    }
+  ]
+}

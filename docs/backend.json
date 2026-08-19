@@ -1,0 +1,87 @@
+
+{
+  "entities": {
+    "Location": {
+      "title": "Location",
+      "type": "object",
+      "description": "A monitored geographic area or coordinate point.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "intensity": { "type": "number" },
+        "detectionTime": { "type": "string" },
+        "weather": {
+          "type": "object",
+          "properties": {
+            "temp": { "type": "number" },
+            "humidity": { "type": "number" },
+            "wind": { "type": "number" },
+            "windDir": { "type": "number" }
+          }
+        },
+        "ai": {
+          "type": "object",
+          "properties": {
+            "riskScore": { "type": "number" },
+            "classification": { "type": "string" },
+            "contributingFactors": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "latitude", "longitude"]
+    },
+    "Hotspot": {
+      "title": "Hotspot",
+      "type": "object",
+      "description": "Identified active thermal anomaly or fire source.",
+      "properties": {
+        "id": { "type": "string" },
+        "locationId": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "intensity": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "detectionTime": { "type": "string" }
+      },
+      "required": ["latitude", "longitude", "intensity"]
+    },
+    "PopulationZone": {
+      "title": "PopulationZone",
+      "type": "object",
+      "description": "Residential areas that may require evacuation.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "population": { "type": "number" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "priority": { "type": "string", "enum": ["IMMEDIATE", "PREPARE", "MONITOR"] }
+      },
+      "required": ["name", "population", "latitude", "longitude"]
+    },
+    "Alert": {
+      "title": "Alert",
+      "type": "object",
+      "description": "System-generated early warning alerts.",
+      "properties": {
+        "id": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "type": "string", "enum": ["Informational", "Warning", "Critical"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["message", "severity", "timestamp"]
+    }
+  },
+  "auth": {
+    "providers": ["password", "anonymous"]
+  },
+  "firestore": {
+    "locations": { "schema": "Location", "description": "Monitored locations and AI telemetry" },
+    "hotspots": { "schema": "Hotspot", "description": "Active thermal detection points" },
+    "population_zones": { "schema": "PopulationZone", "description": "Affected residential areas" },
+    "alerts": { "schema": "Alert", "description": "Emergency early warning stream" }
+  }
+}

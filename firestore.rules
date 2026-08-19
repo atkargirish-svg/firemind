@@ -1,0 +1,9 @@
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow public read/write access for hackathon MVP demonstration.
+    // In a production app, these should be restricted to authenticated users.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
