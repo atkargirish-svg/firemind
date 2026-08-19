@@ -1,11 +1,11 @@
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type EvacuationOutput } from '@/ai/flows/evacuation-flow';
-import { Crosshair, AlertTriangle, Box, Globe as GlobeIcon, Zap } from 'lucide-react';
+import { Crosshair, AlertTriangle, Box, Globe as GlobeIcon, Zap, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface MapProps {
@@ -18,19 +18,30 @@ interface MapProps {
   simSpreadRadius?: number;
 }
 
-export default function GisMap({ 
+export interface GisMapHandle {
+  getScreenshot: () => string | null;
+}
+
+const GisMap = forwardRef<GisMapHandle, MapProps>(({ 
   locations, 
   hotspots, 
   evacuationPlan, 
   onLocationSelect,
   selectedLocation,
   simSpreadRadius = 2.5
-}: MapProps) {
+}, ref) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const maptilerKey = process.env.NEXT_PUBLIC_MAPTILER_KEY || 'JvE0pgXaS08d4UdqrGFR';
+
+  useImperativeHandle(ref, () => ({
+    getScreenshot: () => {
+      if (!map.current) return null;
+      return map.current.getCanvas().toDataURL('image/png');
+    }
+  }));
 
   useEffect(() => {
     if (map.current || !mapContainer.current) return;
@@ -45,7 +56,8 @@ export default function GisMap({
         bearing: 0,
         antialias: true,
         hash: false,
-        projection: { name: 'globe' } as any
+        projection: { name: 'globe' } as any,
+        preserveDrawingBuffer: true // Required for screenshots
       });
 
       map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -265,4 +277,7 @@ export default function GisMap({
       )}
     </div>
   );
-}
+});
+
+GisMap.displayName = 'GisMap';
+export default GisMap;

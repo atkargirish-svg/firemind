@@ -34,7 +34,8 @@
     "@radix-ui/react-slider": "^1.2.3",
     "maplibre-gl": "^4.7.1",
     "framer-motion": "^12.4.7",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "jspdf": "^2.5.1"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

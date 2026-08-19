@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { 
@@ -16,7 +17,9 @@ import {
   Navigation,
   AlertTriangle,
   Database,
-  ChevronLeft
+  ChevronLeft,
+  Download,
+  FileText
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +36,8 @@ import { predictWildfireRisk } from '@/ai/flows/predict-wildfire-flow';
 import { useToast } from '@/hooks/use-toast';
 import { seedDemoData } from '@/lib/demo-data-seeder';
 import Chatbot from '@/components/Chatbot';
+import type { GisMapHandle } from '@/components/GisMap';
+import { jsPDF } from 'jspdf';
 
 const GisMap = dynamic(() => import('@/components/GisMap'), { 
   ssr: false,
@@ -47,6 +52,7 @@ const GisMap = dynamic(() => import('@/components/GisMap'), {
 export default function MissionControlDashboard() {
   const db = useFirestore();
   const { toast } = useToast();
+  const mapRef = useRef<GisMapHandle>(null);
   const [selectedLocation, setSelectedLocation] = useState<any>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
@@ -91,6 +97,83 @@ export default function MissionControlDashboard() {
       toast({ variant: "destructive", title: "Simulation Error" });
     } finally {
       setIsSimulating(false);
+    }
+  };
+
+  const handleDownloadReport = async () => {
+    if (!selectedLocation) return;
+    
+    toast({ title: "Generating Report", description: "Assembling tactical data..." });
+
+    try {
+      const doc = new jsPDF();
+      const mapImage = mapRef.current?.getScreenshot();
+
+      // Header
+      doc.setFillColor(5, 5, 6);
+      doc.rect(0, 0, 210, 40, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(24);
+      doc.setFont("helvetica", "bold");
+      doc.text("FIREMIND MISSION REPORT", 20, 25);
+      
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 32);
+
+      // Map Section
+      if (mapImage) {
+        doc.addImage(mapImage, 'PNG', 15, 45, 180, 80);
+      }
+
+      // Tactical Data
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
+      doc.text("Sector Assessment", 20, 140);
+      
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Location: ${selectedLocation.name}`, 20, 150);
+      doc.text(`Coordinates: ${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`, 20, 157);
+
+      // Risk Grid
+      const risk = simResult || selectedLocation.ai;
+      doc.setDrawColor(220, 38, 38);
+      doc.setLineWidth(0.5);
+      doc.line(20, 165, 190, 165);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("AI Tactical Risk Score:", 20, 175);
+      doc.setTextColor(220, 38, 38);
+      doc.text(`${risk?.riskScore || 0}% (${risk?.classification || 'ANALYZING'})`, 70, 175);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.text("Weather Conditions:", 20, 185);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Temp: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 30, 192);
+      doc.text(`Wind: ${selectedLocation.weather?.wind?.toFixed(0) || '--'} km/h`, 30, 199);
+      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 30, 206);
+
+      // Contributing Factors
+      doc.setFont("helvetica", "bold");
+      doc.text("Explainable AI Factors:", 20, 220);
+      doc.setFont("helvetica", "normal");
+      const factors = risk?.contributingFactors || [];
+      factors.forEach((f: string, i: number) => {
+        doc.text(`- ${f}`, 30, 227 + (i * 7));
+      });
+
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text("CONFIDENTIAL - FIREMIND TACTICAL UNIT v2.0 - SATELLITE ENCRYPTED", 105, 285, { align: 'center' });
+
+      doc.save(`FIREMIND_REPORT_${selectedLocation.name.replace(/\s/g, '_')}.pdf`);
+      toast({ title: "Report Downloaded", description: "Tactical brief saved to device." });
+    } catch (err) {
+      console.error(err);
+      toast({ variant: "destructive", title: "Report Failed", description: "Critical system error during PDF assembly." });
     }
   };
 
@@ -240,7 +323,7 @@ export default function MissionControlDashboard() {
                   {locations?.map((loc) => (
                     <div 
                       key={loc.id} 
-                      onClick={() => { setSelectedLocation(loc); setEvacuationPlan(null); }}
+                      onClick={() => { setSelectedLocation(loc); setEvacuationPlan(null); setSimResult(null); }}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden ${selectedLocation?.id === loc.id ? 'bg-red-600/10 border-red-500/40 shadow-inner' : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.07]'}`}
                     >
                       <div className="flex justify-between items-center mb-2">
@@ -266,11 +349,12 @@ export default function MissionControlDashboard() {
         <div className="col-span-12 lg:col-span-6 flex flex-col gap-6 order-1 lg:order-2 overflow-y-auto lg:overflow-hidden">
           <Card className="h-[400px] md:h-[500px] lg:flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl shrink-0">
             <GisMap 
+              ref={mapRef}
               locations={locations || []} 
               hotspots={hotspots || []} 
               populationZones={[]}
               evacuationPlan={evacuationPlan}
-              onLocationSelect={(loc) => { setSelectedLocation(loc); setEvacuationPlan(null); }}
+              onLocationSelect={(loc) => { setSelectedLocation(loc); setEvacuationPlan(null); setSimResult(null); }}
               selectedLocation={selectedLocation}
               simSpreadRadius={spreadRadius}
             />
@@ -322,9 +406,9 @@ export default function MissionControlDashboard() {
                           <div className="space-y-2">
                             <div className="flex justify-between text-[10px] uppercase font-black opacity-60">
                               <span>AI Risk Probability</span>
-                              <span className="text-red-500">{selectedLocation.ai?.riskScore || 0}%</span>
+                              <span className="text-red-500">{simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%</span>
                             </div>
-                            <Progress value={selectedLocation.ai?.riskScore || 0} className="h-2 bg-white/5" />
+                            <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-2 bg-white/5" />
                           </div>
                         </div>
 
@@ -333,7 +417,7 @@ export default function MissionControlDashboard() {
                             <Brain className="w-3.5 h-3.5 text-purple-500" /> Explainable AI
                           </h5>
                           <div className="space-y-2">
-                            {selectedLocation.ai?.contributingFactors?.map((f: string, i: number) => (
+                            {(simResult?.contributingFactors || selectedLocation.ai?.contributingFactors)?.map((f: string, i: number) => (
                               <div key={i} className="text-[10px] p-3 rounded-2xl bg-white/[0.04] border border-white/5 font-bold">
                                 {f}
                               </div>
@@ -341,14 +425,24 @@ export default function MissionControlDashboard() {
                           </div>
                         </div>
 
-                        <Button 
-                          className="w-full h-12 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[10px] rounded-2xl shadow-xl transition-all"
-                          onClick={handleEvacuationPlan}
-                          disabled={isPlanning}
-                        >
-                          {isPlanning ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Navigation className="w-4 h-4 mr-2" />}
-                          Run Evacuation AI
-                        </Button>
+                        <div className="grid grid-cols-2 gap-3">
+                          <Button 
+                            className="h-12 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-2xl shadow-xl transition-all"
+                            onClick={handleEvacuationPlan}
+                            disabled={isPlanning}
+                          >
+                            {isPlanning ? <RefreshCw className="w-3.5 h-3.5 mr-2 animate-spin" /> : <Navigation className="w-3.5 h-3.5 mr-2" />}
+                            Evacuation
+                          </Button>
+                          <Button 
+                            variant="outline"
+                            className="h-12 border-white/10 hover:bg-white/5 font-black uppercase tracking-widest text-[9px] rounded-2xl"
+                            onClick={handleDownloadReport}
+                          >
+                            <Download className="w-3.5 h-3.5 mr-2" />
+                            Report
+                          </Button>
+                        </div>
                       </div>
                     ) : (
                       <div className="text-center py-20 opacity-10 flex flex-col items-center">
