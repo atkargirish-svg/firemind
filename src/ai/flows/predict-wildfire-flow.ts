@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview AI Wildfire Risk Prediction - Shifted to Groq LPU for Judging Speed.
+ * @fileOverview AI Wildfire Risk Prediction - Enhanced with Spread Time estimation.
  */
 
 import { ai, callGroq } from '@/ai/genkit';
@@ -19,6 +19,7 @@ const PredictionOutputSchema = z.object({
   riskScore: z.number(),
   classification: z.enum(['LOW', 'MODERATE', 'HIGH', 'CRITICAL']),
   contributingFactors: z.array(z.string()),
+  estimatedSpreadTime: z.string().describe('Estimated time for significant fire spread under current conditions.'),
 });
 
 export type WildfirePredictionInput = z.infer<typeof PredictionInputSchema>;
@@ -30,6 +31,8 @@ function calculateRiskFallback(input: WildfirePredictionInput): WildfirePredicti
   score = Math.min(100, Math.max(0, Math.round(score)));
   const classification = score > 75 ? 'CRITICAL' : score > 50 ? 'HIGH' : score > 25 ? 'MODERATE' : 'LOW';
 
+  const timeFactor = 24 / (1 + (windSpeed * 0.1) + (temperature * 0.05));
+
   return {
     riskScore: score,
     classification,
@@ -37,7 +40,8 @@ function calculateRiskFallback(input: WildfirePredictionInput): WildfirePredicti
       `Thermal Vector: ${temperature}°C`, 
       `Wind Momentum: ${windSpeed}km/h`, 
       `Atmospheric Deficit: ${humidity}%`
-    ]
+    ],
+    estimatedSpreadTime: `${timeFactor.toFixed(1)} hours to critical perimeter expansion`
   };
 }
 
@@ -49,7 +53,8 @@ export async function predictWildfireRisk(input: WildfirePredictionInput): Promi
     {
       "riskScore": number (0-100),
       "classification": "LOW" | "MODERATE" | "HIGH" | "CRITICAL",
-      "contributingFactors": string[] (3 specific tactical reasons)
+      "contributingFactors": string[],
+      "estimatedSpreadTime": string
     }
     Use thresholds: 0-24 LOW, 25-49 MODERATE, 50-74 HIGH, 75-100 CRITICAL.`;
 

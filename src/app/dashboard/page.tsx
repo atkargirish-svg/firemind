@@ -18,7 +18,10 @@ import {
   AlertTriangle,
   Database,
   ChevronLeft,
-  Download
+  Download,
+  Crosshair,
+  Clock,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -90,7 +93,7 @@ export default function MissionControlDashboard() {
         rainfall: 0,
       });
       setSimResult(result);
-      toast({ title: "Simulation Optimized", description: `Tactical Risk: ${result.riskScore}% redefined.` });
+      toast({ title: "Simulation Optimized", description: `Spread Velocity: ${result.estimatedSpreadTime}` });
     } catch (e) {
       toast({ variant: "destructive", title: "Simulation Interrupted" });
     } finally {
@@ -120,10 +123,14 @@ export default function MissionControlDashboard() {
       doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
 
       doc.setFillColor(245, 245, 247);
-      doc.rect(10, 60, 190, 35, 'F');
+      doc.rect(10, 60, 190, 45, 'F');
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(14);
       doc.text(selectedLocation.name.toUpperCase(), 15, 75);
+      doc.setFontSize(10);
+      doc.text(`COORDINATES: ${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`, 15, 82);
+      doc.text(`RISK CLASSIFICATION: ${risk?.classification || 'UNKNOWN'}`, 15, 87);
+      doc.text(`SPREAD ESTIMATE: ${risk?.estimatedSpreadTime || 'N/A'}`, 15, 92);
       
       if (mapImage) {
         doc.addImage(mapImage, 'PNG', 10, 110, 190, 80);
@@ -193,13 +200,7 @@ export default function MissionControlDashboard() {
 
   return (
     <div className="h-screen bg-[#050506] text-white flex flex-col font-body overflow-hidden">
-      {/* Background Ambience */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-red-900/10 blur-[150px] rounded-full opacity-30 animate-pulse-slow" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900/10 blur-[150px] rounded-full opacity-30" />
-      </div>
-
-      <header className="relative z-50 h-16 glass-bubble m-4 mb-2 rounded-[2rem] flex items-center justify-between px-6 border border-white/10 shrink-0">
+      <header className="relative z-50 h-16 glass-bubble m-4 mb-2 rounded-[2rem] flex items-center justify-between px-6 border border-white/10 shrink-0 shadow-2xl">
         <div className="flex items-center gap-4">
           <Link href="/" className="hover:opacity-70 transition-opacity">
             <div className="bg-white/10 p-2 rounded-full backdrop-blur-md border border-white/10">
@@ -235,10 +236,10 @@ export default function MissionControlDashboard() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full px-4 grid grid-cols-12 gap-4 overflow-hidden mb-2">
+      <main className="relative z-10 flex-1 w-full px-4 grid grid-cols-12 gap-4 overflow-hidden mb-4">
         
         {/* Left Sidebar: Thermal Registry */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col h-[300px] lg:h-full overflow-hidden order-2 lg:order-1">
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-[30%] lg:h-full overflow-hidden order-2 lg:order-1">
           <Card className="glass-bubble rounded-[2.5rem] flex-1 flex flex-col overflow-hidden border-white/10 shadow-xl">
             <CardHeader className="p-5 border-b border-white/5 bg-white/5 shrink-0">
               <div className="flex items-center justify-between">
@@ -278,9 +279,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map HUB - Optimized for Laptop Viewport */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-[400px] lg:h-full overflow-hidden order-1 lg:order-2">
-          <div className="flex-1 glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl shrink-0">
+        {/* Center: Map Hub */}
+        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-[40%] lg:h-full overflow-hidden order-1 lg:order-2">
+          <div className="flex-1 glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -293,7 +294,7 @@ export default function MissionControlDashboard() {
             />
           </div>
           
-          <Card className="h-48 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:flex flex-col border-white/10 shrink-0 shadow-lg">
+          <Card className="h-40 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:flex flex-col border-white/10 shrink-0">
             <CardHeader className="p-4 border-b border-white/5 bg-white/5 shrink-0">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
                 <ShieldAlert className="w-3.5 h-3.5" /> Tactical Intel Stream
@@ -316,12 +317,12 @@ export default function MissionControlDashboard() {
         </div>
 
         {/* Right Panel: AI & Simulation */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col h-[500px] lg:h-full overflow-hidden order-3 lg:order-3">
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-[30%] lg:h-full overflow-hidden order-3 lg:order-3">
           <Card className="glass-bubble rounded-[2.5rem] flex-1 overflow-hidden flex flex-col border-white/10 shadow-xl">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col overflow-hidden">
               <TabsList className="bg-white/5 w-full rounded-none h-14 border-b border-white/10 p-2 shrink-0">
                 <TabsTrigger value="analysis" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-red-500">Mission Intel</TabsTrigger>
-                <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-blue-500">Spread Sim</TabsTrigger>
+                <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-blue-500">Spread Simulator</TabsTrigger>
               </TabsList>
               
               <TabsContent value="analysis" className="flex-1 overflow-hidden m-0 p-0">
@@ -329,56 +330,68 @@ export default function MissionControlDashboard() {
                   <div className="p-6 space-y-6">
                     {selectedLocation ? (
                       <div className="space-y-6">
-                        <div className="space-y-4">
-                          <h3 className="text-lg font-black uppercase tracking-tighter border-l-4 border-red-600 pl-4">{selectedLocation.name}</h3>
-                          <div className="glass-bubble p-6 rounded-[2rem] border-white/5 relative overflow-hidden">
-                            <div className="flex justify-between text-[10px] uppercase font-black mb-3 tracking-[0.2em]">
+                        <div className="space-y-3">
+                          <h3 className="text-lg font-black uppercase tracking-tighter border-l-4 border-red-600 pl-4 leading-none">{selectedLocation.name}</h3>
+                          <div className="grid grid-cols-2 gap-2 text-[8px] font-mono opacity-40 uppercase tracking-widest">
+                            <span>LAT: {selectedLocation.latitude.toFixed(4)}°</span>
+                            <span>LNG: {selectedLocation.longitude.toFixed(4)}°</span>
+                          </div>
+                        </div>
+
+                        <div className="glass-bubble p-5 rounded-[2rem] border-white/5 space-y-4">
+                           <div className="flex justify-between text-[10px] uppercase font-black tracking-[0.2em]">
                               <span className="text-muted-foreground">Tactical Risk Index</span>
                               <span className={selectedLocation.ai?.riskScore > 70 ? 'text-red-500' : 'text-blue-400'}>
                                 {simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%
                               </span>
                             </div>
                             <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-2 bg-white/10 rounded-full" />
-                          </div>
+                            
+                            {(simResult?.estimatedSpreadTime || selectedLocation.ai?.estimatedSpreadTime) && (
+                              <div className="flex items-center gap-2 text-[9px] font-black text-blue-400 uppercase tracking-widest pt-2">
+                                <Clock className="w-3.5 h-3.5" /> 
+                                Spread Time: {simResult?.estimatedSpreadTime || selectedLocation.ai?.estimatedSpreadTime}
+                              </div>
+                            )}
                         </div>
 
                         <div className="space-y-4">
                           <h5 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] flex items-center gap-2">
-                            <Brain className="w-4 h-4 text-purple-500" /> Neural insights
+                            <Brain className="w-4 h-4 text-purple-500" /> Neural Analysis
                           </h5>
-                          <div className="grid gap-3">
+                          <div className="grid gap-2">
                             {(simResult?.contributingFactors || selectedLocation.ai?.contributingFactors)?.map((f: string, i: number) => (
-                              <div key={i} className="text-[10px] p-4 rounded-[1.5rem] glass-bubble border-white/5 font-bold leading-relaxed shadow-lg flex items-start gap-3">
-                                <span className="text-red-600 text-[12px]">›</span>
+                              <div key={i} className="text-[9px] p-3 rounded-[1.5rem] bg-white/5 border border-white/5 font-bold leading-relaxed flex items-start gap-3">
+                                <Zap className="w-3 h-3 text-red-500 mt-0.5" />
                                 {f}
                               </div>
                             ))}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 pt-6">
+                        <div className="grid gap-3 pt-4">
                           <Button 
-                            className="h-14 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[10px] rounded-2xl shadow-xl"
+                            className="h-12 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-2xl shadow-xl w-full"
                             onClick={handleEvacuationPlan}
                             disabled={isPlanning}
                           >
                             {isPlanning ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Navigation className="w-4 h-4 mr-2" />}
-                            Evac
+                            Generate Evacuation Plan
                           </Button>
                           <Button 
                             variant="ghost"
-                            className="h-14 glass-bubble border-white/10 hover:bg-white/10 font-black uppercase tracking-widest text-[10px] rounded-2xl text-white"
+                            className="h-12 glass-bubble border-white/10 hover:bg-white/10 font-black uppercase tracking-widest text-[9px] rounded-2xl text-white w-full"
                             onClick={handleDownloadReport}
                           >
                             <Download className="w-4 h-4 mr-2" />
-                            Brief
+                            Download Mission Brief
                           </Button>
                         </div>
                       </div>
                     ) : (
                       <div className="text-center py-20 opacity-20 flex flex-col items-center justify-center h-full space-y-6">
                         <Activity className="w-16 h-16" />
-                        <p className="text-[10px] uppercase font-black tracking-[0.5em]">Awaiting Telemetry</p>
+                        <p className="text-[10px] uppercase font-black tracking-[0.5em]">Awaiting Satellite Telemetry</p>
                       </div>
                     )}
                   </div>
@@ -411,13 +424,27 @@ export default function MissionControlDashboard() {
                         <Slider value={[simValues.humidity]} onValueChange={([v]) => setSimValues(s => ({...s, humidity: v}))} max={100} step={1} className="py-2" />
                       </div>
                     </div>
+
+                    {simResult && (
+                      <motion.div 
+                        initial={{ opacity: 0, y: 10 }} 
+                        animate={{ opacity: 1, y: 0 }}
+                        className="glass-bubble p-4 rounded-2xl border-blue-500/20 space-y-2"
+                      >
+                         <div className="text-[9px] font-black uppercase text-blue-400 tracking-widest flex items-center gap-2">
+                           <ShieldAlert className="w-3.5 h-3.5" /> Simulation Result
+                         </div>
+                         <p className="text-[10px] font-bold text-white/80">{simResult.estimatedSpreadTime}</p>
+                      </motion.div>
+                    )}
+
                     <Button 
                       className="w-full bg-blue-600 hover:bg-blue-700 text-white h-16 rounded-[2rem] text-[10px] font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
                       onClick={handleRunSimulation}
                       disabled={isSimulating}
                     >
                       {isSimulating ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Brain className="w-4 h-4 mr-2" />}
-                      Recalculate AI Vectors
+                      Predict Spread Vectors
                     </Button>
                   </div>
                 </ScrollArea>
