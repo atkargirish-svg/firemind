@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type EvacuationOutput } from '@/ai/flows/evacuation-flow';
-import { Crosshair, AlertTriangle } from 'lucide-react';
+import { Crosshair, AlertTriangle, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface MapProps {
@@ -58,7 +58,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         preserveDrawingBuffer: true 
       });
 
-      map.current.addControl(new maplibregl.NavigationControl(), 'top-right');
+      map.current.addControl(new maplibregl.NavigationControl(), 'bottom-right');
       
       map.current.on('load', () => {
         if (!map.current) return;
@@ -176,7 +176,6 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
       essential: true
     });
 
-    // Short delay to ensure map source is ready if it's the first time
     const timer = setTimeout(updateMapLayers, 500);
     return () => clearTimeout(timer);
   }, [selectedLocation]);
@@ -235,28 +234,50 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
     });
   }, [hotspots, locations, onLocationSelect]);
 
+  const handleLocateMe = () => {
+    if(navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(p => {
+        map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 12, pitch: 0, bearing: 0 });
+      });
+    }
+  };
+
+  const handleViewPlanet = () => {
+    map.current?.flyTo({
+      center: [0, 20],
+      zoom: 1.8,
+      pitch: 0,
+      bearing: 0,
+      duration: 3000
+    });
+  };
+
   return (
-    <div className="w-full h-full relative bg-black rounded-xl overflow-hidden shadow-2xl">
+    <div className="w-full h-full relative bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10">
       <div ref={mapContainer} className="w-full h-full" />
       
+      {/* Tactical Map HUD Controls */}
       <div className="absolute top-4 left-4 z-10 flex flex-col gap-2">
         <Button 
           variant="secondary" 
           size="sm" 
-          className="bg-black/80 hover:bg-black text-[10px] font-bold uppercase px-3 h-8 rounded-lg border border-white/20 backdrop-blur-md"
-          onClick={() => {
-            if(navigator.geolocation) {
-              navigator.geolocation.getCurrentPosition(p => {
-                map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 12 });
-              });
-            }
-          }}
+          className="bg-black/80 hover:bg-black text-[9px] font-black uppercase tracking-widest px-3 h-9 rounded-xl border border-white/20 backdrop-blur-md shadow-2xl flex items-center justify-center min-w-[100px]"
+          onClick={handleLocateMe}
         >
-          <Crosshair className="w-3 h-3 mr-2" /> Locate
+          <Crosshair className="w-3.5 h-3.5 mr-2 text-blue-400" /> Locate
+        </Button>
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          className="bg-black/80 hover:bg-black text-[9px] font-black uppercase tracking-widest px-3 h-9 rounded-xl border border-white/20 backdrop-blur-md shadow-2xl flex items-center justify-center min-w-[100px]"
+          onClick={handleViewPlanet}
+        >
+          <Globe className="w-3.5 h-3.5 mr-2 text-green-400" /> View Planet
         </Button>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 p-3 bg-black/80 backdrop-blur-md border border-white/10 rounded-lg space-y-1.5 text-[8px] font-black uppercase tracking-wider">
+      {/* Map Legend */}
+      <div className="absolute bottom-4 left-4 z-10 p-3 bg-black/80 backdrop-blur-md border border-white/10 rounded-xl space-y-1.5 text-[8px] font-black uppercase tracking-widest shadow-2xl">
          <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 bg-red-900 border border-red-600 rounded-sm" />
             <span className="text-white/70">Active Burn Core</span>
@@ -265,6 +286,12 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
             <div className="w-2.5 h-2.5 bg-red-500/30 border border-red-500 rounded-sm" />
             <span className="text-white/70">AI Spread Vector</span>
          </div>
+         {evacuationPlan && (
+           <div className="flex items-center gap-2">
+             <div className="w-2.5 h-2.5 bg-green-500 rounded-sm" />
+             <span className="text-green-500">Safe Evac Path</span>
+           </div>
+         )}
       </div>
 
       {error && (
