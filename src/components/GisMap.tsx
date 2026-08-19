@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type EvacuationOutput } from '@/ai/flows/evacuation-flow';
-import { Crosshair, AlertTriangle, Globe } from 'lucide-react';
+import { Crosshair, AlertTriangle, Globe, Thermometer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface MapProps {
@@ -62,6 +62,55 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
       map.current.on('load', () => {
         if (!map.current) return;
 
+        // Thermal Heatmap Source
+        map.current.addSource('thermal-hotspots', {
+          'type': 'geojson',
+          'data': { 'type': 'FeatureCollection', 'features': [] } as any
+        });
+
+        // Thermal Heatmap Layer
+        map.current.addLayer({
+          'id': 'thermal-layer',
+          'type': 'heatmap',
+          'source': 'thermal-hotspots',
+          'maxzoom': 18,
+          'paint': {
+            'heatmap-weight': [
+              'interpolate',
+              ['linear'],
+              ['get', 'intensity'],
+              0, 0,
+              100, 1
+            ],
+            'heatmap-intensity': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              0, 1,
+              18, 3
+            ],
+            'heatmap-color': [
+              'interpolate',
+              ['linear'],
+              ['heatmap-density'],
+              0, 'rgba(0, 255, 0, 0)',
+              0.2, 'rgba(0, 255, 0, 0.4)',
+              0.4, 'rgba(255, 255, 0, 0.6)',
+              0.6, 'rgba(255, 165, 0, 0.8)',
+              0.8, 'rgba(255, 69, 0, 0.9)',
+              1, 'rgba(255, 0, 0, 1)'
+            ],
+            'heatmap-radius': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              0, 2,
+              18, 50
+            ],
+            'heatmap-opacity': 0.7
+          }
+        });
+
         map.current.addSource('active-burn', {
           'type': 'geojson',
           'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [] } } as any
@@ -73,7 +122,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'source': 'active-burn',
           'paint': { 
             'fill-color': '#991b1b', 
-            'fill-opacity': 0.8,
+            'fill-opacity': 0.4,
             'fill-outline-color': '#dc2626'
           }
         });
@@ -89,7 +138,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'source': 'predicted-spread',
           'paint': { 
             'fill-color': '#ef4444', 
-            'fill-opacity': 0.3 
+            'fill-opacity': 0.2 
           }
         });
 
@@ -106,7 +155,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'paint': { 
             'line-color': '#22c55e', 
             'line-width': 6, 
-            'line-opacity': 0.9,
+            'line-opacity': 1,
             'line-dasharray': [1, 2]
           }
         });
@@ -121,6 +170,21 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
       map.current = null;
     };
   }, [maptilerKey]);
+
+  useEffect(() => {
+    if (!map.current) return;
+    const thermalSource = map.current.getSource('thermal-hotspots') as maplibregl.GeoJSONSource;
+    if (thermalSource) {
+      thermalSource.setData({
+        'type': 'FeatureCollection',
+        'features': hotspots.map(hs => ({
+          'type': 'Feature',
+          'geometry': { 'type': 'Point', 'coordinates': [hs.longitude, hs.latitude] },
+          'properties': { 'intensity': hs.intensity || 50 }
+        }))
+      } as any);
+    }
+  }, [hotspots]);
 
   const createTacticalPolygon = (center: [number, number], radiusKm: number, windDir = 0) => {
     const points = 64;
@@ -208,29 +272,6 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
     map.current.fitBounds(bounds, { padding: 80, duration: 3000 });
   }, [evacuationPlan]);
 
-  const markers = useRef<maplibregl.Marker[]>([]);
-  useEffect(() => {
-    if (!map.current) return;
-    markers.current.forEach(m => m.remove());
-    markers.current = [];
-
-    hotspots.forEach(hs => {
-      const el = document.createElement('div');
-      el.className = 'w-6 h-6 bg-red-600 rounded-full border-2 border-white/40 shadow-[0_0_20px_rgba(239,68,68,0.8)] cursor-pointer hover:scale-150 transition-transform active:scale-90';
-      
-      el.onclick = (e) => {
-        e.stopPropagation();
-        const found = locations.find(l => l.id === hs.locationId);
-        if (found) onLocationSelect(found);
-      };
-      
-      const m = new maplibregl.Marker({ element: el })
-        .setLngLat([hs.longitude, hs.latitude])
-        .addTo(map.current!);
-      markers.current.push(m);
-    });
-  }, [hotspots, locations, onLocationSelect]);
-
   const handleLocateMe = () => {
     if(navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(p => {
@@ -273,20 +314,20 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         </Button>
       </div>
 
-      {/* Glass Legend */}
-      <div className="absolute bottom-6 left-6 z-10 p-5 glass-bubble rounded-[2rem] border border-white/10 space-y-2.5 text-[9px] font-black uppercase tracking-widest shadow-2xl">
-         <div className="flex items-center gap-3">
-            <div className="w-3.5 h-3.5 bg-red-900/80 border border-red-600 rounded-md" />
-            <span className="text-white/80">Active Burn Core</span>
+      {/* Thermal Legend */}
+      <div className="absolute bottom-6 left-6 z-10 p-5 glass-bubble rounded-[2rem] border border-white/10 space-y-2.5 shadow-2xl">
+         <div className="text-[8px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 flex items-center gap-2">
+           <Thermometer className="w-3 h-3 text-red-500" /> Thermal Intensity
          </div>
-         <div className="flex items-center gap-3">
-            <div className="w-3.5 h-3.5 bg-red-500/20 border border-red-500 rounded-md" />
-            <span className="text-white/80">AI Spread Vector</span>
+         <div className="w-32 h-2 rounded-full bg-gradient-to-r from-green-500 via-yellow-500 to-red-500 mb-2" />
+         <div className="flex justify-between text-[8px] font-mono text-white/60">
+           <span>LOW</span>
+           <span>HIGH</span>
          </div>
          {evacuationPlan && (
-           <div className="flex items-center gap-3">
-             <div className="w-3.5 h-3.5 bg-green-500 rounded-md neon-glow-green" />
-             <span className="text-green-500">Safe Evac Path</span>
+           <div className="flex items-center gap-3 pt-2 border-t border-white/5">
+             <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]" />
+             <span className="text-[9px] font-black uppercase text-green-500">Thermal Avoidance Path</span>
            </div>
          )}
       </div>

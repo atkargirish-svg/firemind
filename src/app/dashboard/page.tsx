@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -21,7 +20,8 @@ import {
   Download,
   Crosshair,
   Clock,
-  Zap
+  Zap,
+  TrendingUp
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -111,6 +111,7 @@ export default function MissionControlDashboard() {
       const risk = simResult || selectedLocation.ai;
       const riskColor = risk?.riskScore > 70 ? [220, 38, 38] : risk?.riskScore > 40 ? [234, 179, 8] : [34, 197, 94];
 
+      // Professional Tactical Header
       doc.setFillColor(10, 10, 12);
       doc.rect(0, 0, 210, 50, 'F');
       doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
@@ -120,8 +121,9 @@ export default function MissionControlDashboard() {
       doc.setFont("helvetica", "bold");
       doc.text("FIREMIND", 20, 28);
       doc.setFontSize(10);
-      doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
+      doc.text("TACTICAL MISSION BRIEFING // GLOBAL DEFENSE UNIT", 20, 38);
 
+      // Section: Mission Intel
       doc.setFillColor(245, 245, 247);
       doc.rect(10, 60, 190, 45, 'F');
       doc.setTextColor(0, 0, 0);
@@ -132,11 +134,27 @@ export default function MissionControlDashboard() {
       doc.text(`RISK CLASSIFICATION: ${risk?.classification || 'UNKNOWN'}`, 15, 87);
       doc.text(`SPREAD ESTIMATE: ${risk?.estimatedSpreadTime || 'N/A'}`, 15, 92);
       
+      // Satellite Visuals
       if (mapImage) {
-        doc.addImage(mapImage, 'PNG', 10, 110, 190, 80);
+        doc.setFillColor(0, 0, 0);
+        doc.rect(10, 115, 190, 85, 'F');
+        doc.addImage(mapImage, 'PNG', 10, 115, 190, 85);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
+        doc.text("TARGET SECTOR VISUAL - SATELLITE VIIRS NRT", 15, 122);
       }
 
-      doc.save(`FIREMIND_REPORT_${selectedLocation.name.replace(/\s/g, '_')}.pdf`);
+      // Evacuation Reasoning
+      if (evacuationPlan) {
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(12);
+        doc.text("THERMAL-AWARE ROUTING LOGIC", 15, 215);
+        doc.setFontSize(9);
+        const splitText = doc.splitTextToSize(evacuationPlan.aiReasoning, 180);
+        doc.text(splitText, 15, 222);
+      }
+
+      doc.save(`FIREMIND_MISSION_REPORT_${selectedLocation.id}.pdf`);
       toast({ title: "Report Ready", description: "Tactical brief saved to device." });
     } catch (err) {
       toast({ variant: "destructive", title: "Report Generation Failed" });
@@ -184,13 +202,18 @@ export default function MissionControlDashboard() {
     if (!selectedLocation) return;
     setIsPlanning(true);
     try {
-      const hotspotsForAI = hotspots?.map(h => ({ lat: h.latitude, lng: h.longitude })) || [];
+      const hotspotsForAI = hotspots?.map(h => ({ 
+        lat: h.latitude, 
+        lng: h.longitude,
+        intensity: h.intensity || 50
+      })) || [];
+      
       const plan = await generateEvacuationRoute({
         origin: { lat: selectedLocation.latitude, lng: selectedLocation.longitude, name: selectedLocation.name },
         hotspots: hotspotsForAI
       });
       setEvacuationPlan(plan);
-      toast({ title: "Tactical Routing Active" });
+      toast({ title: "Thermal Avoidance Routing Active" });
     } catch (e) {
       toast({ variant: "destructive", title: "Routing Logic Failed" });
     } finally {
@@ -211,7 +234,7 @@ export default function MissionControlDashboard() {
             <div className="bg-red-600 p-2 rounded-xl shadow-[0_0_20px_rgba(220,38,38,0.4)]">
               <Flame className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-xl font-black tracking-tighter uppercase font-headline hidden sm:block">FIREMIND OPS</h1>
+            <h1 className="text-xl font-black tracking-tighter uppercase font-headline hidden sm:block text-transparent bg-clip-text bg-gradient-to-r from-white to-white/60">FIREMIND OPS</h1>
           </div>
         </div>
         
@@ -376,7 +399,7 @@ export default function MissionControlDashboard() {
                             disabled={isPlanning}
                           >
                             {isPlanning ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Navigation className="w-4 h-4 mr-2" />}
-                            Generate Evacuation Plan
+                            Plan Evacuation (Thermal Aware)
                           </Button>
                           <Button 
                             variant="ghost"
@@ -459,7 +482,7 @@ export default function MissionControlDashboard() {
           <span className="flex items-center gap-2 text-green-500/50"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> SATELLITE LINK ACTIVE</span>
           <span className="flex items-center gap-2 text-blue-500/50"><div className="w-1.5 h-1.5 rounded-full bg-blue-500" /> NEURAL CORE ONLINE</span>
         </div>
-        <div className="opacity-30 font-black italic tracking-tighter">FIREMIND COMMAND SYSTEM v2.5</div>
+        <div className="opacity-30 font-black italic tracking-tighter">FIREMIND COMMAND SYSTEM v2.5 // THERMAL AVOIDANCE MODULE ACTIVE</div>
       </footer>
     </div>
   );
