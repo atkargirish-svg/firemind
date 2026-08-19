@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
@@ -68,7 +69,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'data': { 'type': 'FeatureCollection', 'features': [] } as any
         });
 
-        // Thermal Heatmap Layer
+        // Enhanced Thermal Heatmap Layer
         map.current.addLayer({
           'id': 'thermal-layer',
           'type': 'heatmap',
@@ -80,14 +81,14 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
               ['linear'],
               ['get', 'intensity'],
               0, 0,
-              100, 1
+              100, 1.5
             ],
             'heatmap-intensity': [
               'interpolate',
               ['linear'],
               ['zoom'],
               0, 1,
-              18, 3
+              18, 4
             ],
             'heatmap-color': [
               'interpolate',
@@ -104,10 +105,10 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
               'interpolate',
               ['linear'],
               ['zoom'],
-              0, 2,
-              18, 50
+              0, 5,
+              18, 60
             ],
-            'heatmap-opacity': 0.7
+            'heatmap-opacity': 0.8
           }
         });
 
@@ -122,7 +123,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'source': 'active-burn',
           'paint': { 
             'fill-color': '#991b1b', 
-            'fill-opacity': 0.4,
+            'fill-opacity': 0.3,
             'fill-outline-color': '#dc2626'
           }
         });
@@ -138,7 +139,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'source': 'predicted-spread',
           'paint': { 
             'fill-color': '#ef4444', 
-            'fill-opacity': 0.2 
+            'fill-opacity': 0.15 
           }
         });
 
@@ -155,14 +156,28 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           'paint': { 
             'line-color': '#22c55e', 
             'line-width': 6, 
-            'line-opacity': 1,
+            'line-opacity': 0.9,
             'line-dasharray': [1, 2]
+          }
+        });
+
+        // Add glow effect for route
+        map.current.addLayer({
+          'id': 'route-glow',
+          'type': 'line',
+          'source': 'evacuation-routes',
+          'layout': { 'line-join': 'round', 'line-cap': 'round' },
+          'paint': { 
+            'line-color': '#4ade80', 
+            'line-width': 12, 
+            'line-opacity': 0.2,
+            'line-blur': 5
           }
         });
       });
 
     } catch (err) {
-      setError('Map engine failed to initialize.');
+      setError('Tactical Grid Offline: Map Engine Fault.');
     }
 
     return () => {
