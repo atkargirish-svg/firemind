@@ -36,14 +36,14 @@ import { useToast } from '@/hooks/use-toast';
 import { seedDemoData } from '@/lib/demo-data-seeder';
 import type { GisMapHandle } from '@/components/GisMap';
 import { jsPDF } from 'jspdf';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const GisMap = dynamic(() => import('@/components/GisMap'), { 
   ssr: false,
   loading: () => (
     <div className="flex flex-col items-center justify-center h-full opacity-40 bg-[#0a0a0b]">
       <MapIcon className="w-16 h-16 mb-4 animate-pulse text-red-500" />
-      <p className="font-headline font-bold uppercase tracking-[0.2em] text-xs text-white text-center">Initializing 3D Satellite Link...</p>
+      <p className="font-headline font-bold uppercase tracking-[0.2em] text-xs text-white text-center">Satellite Uplink Initializing...</p>
     </div>
   )
 });
@@ -64,10 +64,11 @@ export default function MissionControlDashboard() {
 
   const spreadRadius = useMemo(() => {
     const base = 2.0;
-    const tempFactor = (simValues.temp - 20) * 0.1;
-    const windFactor = simValues.wind * 0.05;
-    const humidityFactor = (50 - simValues.humidity) * 0.03;
-    return Math.max(1.0, Math.min(8.0, base + tempFactor + windFactor + humidityFactor));
+    const tempFactor = Math.max(0, (simValues.temp - 20) * 0.15);
+    const windFactor = simValues.wind * 0.08;
+    const humidityFactor = Math.max(0, (50 - simValues.humidity) * 0.05);
+    // Return radius in KM
+    return Math.max(1.0, Math.min(10.0, base + tempFactor + windFactor + humidityFactor));
   }, [simValues]);
 
   const locationsQuery = useMemoFirebase(() => query(collection(db, 'locations'), orderBy('intensity', 'desc')), [db]);
@@ -90,9 +91,9 @@ export default function MissionControlDashboard() {
         rainfall: 0,
       });
       setSimResult(result);
-      toast({ title: "Simulation Complete", description: `Tactical Risk Score: ${result.riskScore}% recalculated.` });
+      toast({ title: "Simulation Optimized", description: `Tactical Risk: ${result.riskScore}% redefined.` });
     } catch (e) {
-      toast({ variant: "destructive", title: "Simulation Error" });
+      toast({ variant: "destructive", title: "Simulation Interrupted" });
     } finally {
       setIsSimulating(false);
     }
@@ -101,7 +102,7 @@ export default function MissionControlDashboard() {
   const handleDownloadReport = async () => {
     if (!selectedLocation) return;
     
-    toast({ title: "Generating Tactical Report", description: "Assembling mission intelligence..." });
+    toast({ title: "Generating Mission Report", description: "Assembling tactical data..." });
 
     try {
       const doc = new jsPDF('p', 'mm', 'a4');
@@ -109,76 +110,59 @@ export default function MissionControlDashboard() {
       const risk = simResult || selectedLocation.ai;
       const riskColor = risk?.riskScore > 70 ? [220, 38, 38] : risk?.riskScore > 40 ? [234, 179, 8] : [34, 197, 94];
 
+      // Header
       doc.setFillColor(10, 10, 12);
       doc.rect(0, 0, 210, 50, 'F');
-      
       doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
       doc.rect(10, 10, 2, 30, 'F');
-
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(26);
       doc.setFont("helvetica", "bold");
       doc.text("FIREMIND", 20, 28);
-      
       doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(150, 150, 150);
       doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
-      
       doc.setFontSize(8);
       doc.text(`UID: ${selectedLocation.id.toUpperCase()}`, 190, 18, { align: 'right' });
       doc.text(`TIMESTAMP: ${new Date().toISOString()}`, 190, 24, { align: 'right' });
-      doc.text(`SECURITY: CLASSIFIED`, 190, 30, { align: 'right' });
 
+      // Information Block
       doc.setFillColor(245, 245, 247);
       doc.rect(10, 60, 190, 35, 'F');
-      
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(14);
-      doc.setFont("helvetica", "bold");
       doc.text(selectedLocation.name.toUpperCase(), 15, 75);
-      
       doc.setFontSize(9);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(100, 100, 100);
-      doc.text(`LATITUDE: ${selectedLocation.latitude.toFixed(6)}`, 15, 83);
-      doc.text(`LONGITUDE: ${selectedLocation.longitude.toFixed(6)}`, 15, 89);
+      doc.text(`COORDINATES: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`, 15, 85);
 
-      doc.setFillColor(230, 230, 235);
+      doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
       doc.rect(140, 65, 55, 25, 'F');
-      doc.setTextColor(riskColor[0], riskColor[1], riskColor[2]);
+      doc.setTextColor(255, 255, 255);
       doc.setFontSize(22);
-      doc.setFont("helvetica", "bold");
       doc.text(`${risk?.riskScore || 0}%`, 167.5, 83, { align: 'center' });
       doc.setFontSize(8);
-      doc.text(risk?.classification?.toUpperCase() || "PENDING", 167.5, 88, { align: 'center' });
+      doc.text(risk?.classification?.toUpperCase() || "ANALYZING", 167.5, 88, { align: 'center' });
 
+      // Map Visual
       doc.setTextColor(10, 10, 12);
       doc.setFontSize(10);
-      doc.setFont("helvetica", "bold");
       doc.text("TARGET SECTOR VISUAL", 10, 105);
-      
       if (mapImage) {
-        doc.setDrawColor(200, 200, 200);
-        doc.rect(9.5, 109.5, 191, 81);
         doc.addImage(mapImage, 'PNG', 10, 110, 190, 80);
       }
 
+      // Metrics
       let yPos = 205;
-      
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
       doc.text("ATMOSPHERIC METRICS", 15, yPos);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Temperature: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 15, yPos + 8);
-      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 15, yPos + 15);
-      doc.text(`Wind Speed: ${selectedLocation.weather?.wind?.toFixed(1) || '--'} km/h`, 15, yPos + 22);
+      doc.setFontSize(9);
+      doc.text(`Temperature: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 15, yPos + 10);
+      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 15, yPos + 18);
+      doc.text(`Wind: ${selectedLocation.weather?.wind?.toFixed(1) || '--'} km/h`, 15, yPos + 26);
 
-      doc.save(`FIREMIND_BRIEF_${selectedLocation.name.replace(/\s/g, '_')}_${Date.now()}.pdf`);
-      toast({ title: "Report Ready", description: "Tactical briefing saved to device." });
+      doc.save(`FIREMIND_REPORT_${selectedLocation.name.replace(/\s/g, '_')}.pdf`);
+      toast({ title: "Report Ready", description: "Tactical brief saved to device." });
     } catch (err) {
-      console.error(err);
-      toast({ variant: "destructive", title: "Report Error" });
+      toast({ variant: "destructive", title: "Report Generation Failed" });
     }
   };
 
@@ -186,7 +170,7 @@ export default function MissionControlDashboard() {
     setIsSeeding(true);
     try {
       await seedDemoData(db);
-      toast({ title: "Snapshot Ready", description: "Global thermal incidents synchronized." });
+      toast({ title: "Snapshot Synced", description: "Global thermal registry updated." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Seeding Failed" });
     } finally {
@@ -222,9 +206,9 @@ export default function MissionControlDashboard() {
       });
 
       await batch.commit();
-      toast({ title: "Satellite Sync Ready" });
+      toast({ title: "Live Satellite Sync Complete" });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Sync Failed" });
+      toast({ variant: "destructive", title: "Global Sync Interrupted" });
     } finally {
       setIsSyncing(false);
     }
@@ -240,9 +224,9 @@ export default function MissionControlDashboard() {
         hotspots: hotspotsForAI
       });
       setEvacuationPlan(plan);
-      toast({ title: "Tactical Routes Ready" });
+      toast({ title: "Tactical Routing Active" });
     } catch (e) {
-      toast({ variant: "destructive", title: "Planning Failed" });
+      toast({ variant: "destructive", title: "Routing Logic Failed" });
     } finally {
       setIsPlanning(false);
     }
@@ -256,7 +240,7 @@ export default function MissionControlDashboard() {
             <Link href="/" className="hover:opacity-70 transition-opacity">
               <ChevronLeft className="w-5 h-5 text-white/50" />
             </Link>
-            <div className="bg-red-600 p-1.5 rounded-lg shadow-[0_0_15px_rgba(220,38,38,0.3)]">
+            <div className="bg-red-600 p-1.5 rounded-lg">
               <Flame className="w-4 h-4 text-white" />
             </div>
             <h1 className="text-xl font-black tracking-tighter font-headline uppercase">
@@ -271,7 +255,7 @@ export default function MissionControlDashboard() {
             <Button 
               size="sm" 
               variant="outline"
-              className="h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-3 border-white/10 bg-white/5 hover:bg-white/10"
+              className="h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-3 border-white/10 bg-white/5"
               onClick={handleSeedSnapshot}
               disabled={isSeeding}
             >
@@ -280,7 +264,7 @@ export default function MissionControlDashboard() {
             </Button>
             <Button 
               size="sm" 
-              className={`h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-4 transition-all ${isSyncing ? 'bg-blue-900 animate-pulse' : 'bg-blue-600 hover:bg-blue-700'}`}
+              className={`h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-4 ${isSyncing ? 'bg-blue-900 animate-pulse' : 'bg-blue-600 hover:bg-blue-700'}`}
               onClick={handleGlobalSync}
               disabled={isSyncing}
             >
@@ -293,9 +277,9 @@ export default function MissionControlDashboard() {
 
       <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-56px)] overflow-hidden">
         
-        {/* Left Sidebar: Registry - Slimmer & Darker */}
+        {/* Left Sidebar */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-4 h-full overflow-hidden order-2 lg:order-1">
-          <Card className="bg-white/[0.01] border-white/5 flex-1 flex flex-col overflow-hidden rounded-2xl shadow-2xl backdrop-blur-xl border border-white/10">
+          <Card className="bg-white/[0.01] border-white/10 flex-1 flex flex-col overflow-hidden rounded-2xl">
             <CardHeader className="p-3 border-b border-white/5 flex flex-row items-center justify-between shrink-0 bg-white/[0.02]">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.2em] flex items-center gap-2 text-blue-400">
                 <Activity className="w-3.5 h-3.5" /> Thermal Registry
@@ -308,12 +292,10 @@ export default function MissionControlDashboard() {
               <ScrollArea className="h-full">
                 <div className="p-3 space-y-2">
                   {locations?.map((loc) => (
-                    <motion.div 
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.98 }}
+                    <div 
                       key={loc.id} 
                       onClick={() => { setSelectedLocation(loc); setEvacuationPlan(null); setSimResult(null); }}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden ${selectedLocation?.id === loc.id ? 'bg-red-600/10 border-red-500/40 shadow-[inset_0_0_20px_rgba(220,38,38,0.1)]' : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.05]'}`}
+                      className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden ${selectedLocation?.id === loc.id ? 'bg-red-600/10 border-red-500/40' : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.05]'}`}
                     >
                       <div className="flex justify-between items-center mb-1">
                         <span className="text-[7px] font-mono opacity-30 uppercase tracking-widest">{loc.detectionTime}</span>
@@ -324,7 +306,7 @@ export default function MissionControlDashboard() {
                         <div className="flex items-center gap-1"><Thermometer className="w-3 h-3 text-red-500/70" /> {loc.weather?.temp?.toFixed(0)}°</div>
                         <div className="flex items-center gap-1"><Wind className="w-3 h-3 text-blue-400/70" /> {loc.weather?.wind?.toFixed(0)}km</div>
                       </div>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               </ScrollArea>
@@ -332,9 +314,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Tactical 3D Map - Perfect Box View */}
+        {/* Center: Map */}
         <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-full overflow-hidden order-1 lg:order-2">
-          <Card className="flex-[4] bg-black/40 border-white/10 overflow-hidden relative shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-2xl border-2 group perspective-1000">
+          <Card className="flex-[4] bg-black/40 border-white/10 overflow-hidden relative rounded-2xl border-2">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -345,18 +327,9 @@ export default function MissionControlDashboard() {
               selectedLocation={selectedLocation}
               simSpreadRadius={spreadRadius}
             />
-            {/* 3D HUD Overlays */}
-            <div className="absolute top-3 left-3 z-10 pointer-events-none">
-              <div className="bg-black/80 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-lg shadow-2xl">
-                <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-blue-500">
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-ping" />
-                  Live Satellite Stream
-                </div>
-              </div>
-            </div>
           </Card>
           
-          <Card className="flex-1 min-h-[8rem] bg-white/[0.01] border-white/5 rounded-2xl overflow-hidden hidden lg:block border border-white/10 shadow-2xl">
+          <Card className="flex-1 min-h-[8rem] bg-white/[0.01] border-white/10 rounded-2xl overflow-hidden hidden lg:block border shadow-2xl">
             <CardHeader className="p-3 py-1.5 border-b border-white/5 flex flex-row items-center justify-between bg-white/[0.02]">
               <CardTitle className="text-[8px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
                 <ShieldAlert className="w-3 h-3" /> Tactical Stream
@@ -366,10 +339,10 @@ export default function MissionControlDashboard() {
               <ScrollArea className="h-32">
                 <div className="p-3 space-y-1.5">
                   {alerts?.slice(0, 4).map((alert) => (
-                    <div key={alert.id} className="flex gap-3 text-[9px] p-2 rounded-lg bg-red-500/5 border border-red-500/10 items-center animate-in fade-in duration-500">
+                    <div key={alert.id} className="flex gap-3 text-[9px] p-2 rounded-lg bg-red-500/5 border border-red-500/10 items-center">
                       <AlertTriangle className="w-2.5 h-2.5 text-red-500 shrink-0" />
                       <p className="text-white/70 font-bold truncate tracking-tight">{alert.message}</p>
-                      <span className="ml-auto text-[7px] opacity-30 font-mono italic">{new Date(alert.timestamp).toLocaleTimeString()}</span>
+                      <span className="ml-auto text-[7px] opacity-30 font-mono">{new Date(alert.timestamp).toLocaleTimeString()}</span>
                     </div>
                   ))}
                 </div>
@@ -378,28 +351,25 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Right Panel: 3D Intelligence Analysis */}
+        {/* Right Panel */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-4 h-full overflow-hidden order-3 lg:order-3">
-          <Card className="bg-white/[0.01] border-white/10 flex-1 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl rounded-2xl overflow-hidden flex flex-col border transition-all duration-500 hover:border-white/20">
+          <Card className="bg-white/[0.01] border-white/10 flex-1 shadow-2xl backdrop-blur-2xl rounded-2xl overflow-hidden flex flex-col border">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
               <TabsList className="bg-white/5 w-full rounded-none h-10 border-b border-white/10 p-1">
-                <TabsTrigger value="analysis" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg data-[state=active]:bg-white/10 data-[state=active]:text-white">Intel</TabsTrigger>
-                <TabsTrigger value="simulator" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg data-[state=active]:bg-white/10 data-[state=active]:text-white">Sim</TabsTrigger>
+                <TabsTrigger value="analysis" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg">Intel</TabsTrigger>
+                <TabsTrigger value="simulator" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg">Sim</TabsTrigger>
               </TabsList>
               
               <TabsContent value="analysis" className="flex-1 overflow-hidden m-0 p-0">
                 <ScrollArea className="h-full">
                   <div className="p-4 space-y-5">
                     {selectedLocation ? (
-                      <div className="space-y-5 animate-in slide-in-from-right-10 duration-500">
+                      <div className="space-y-5">
                         <div className="space-y-3">
-                          <h3 className="text-sm font-black uppercase tracking-tight leading-tight border-l-2 border-red-600 pl-3">{selectedLocation.name}</h3>
-                          <div className="bg-black/40 p-4 rounded-xl border border-white/5 shadow-inner relative overflow-hidden group">
-                            <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
-                              <Brain className="w-12 h-12" />
-                            </div>
+                          <h3 className="text-sm font-black uppercase tracking-tight border-l-2 border-red-600 pl-3">{selectedLocation.name}</h3>
+                          <div className="bg-black/40 p-4 rounded-xl border border-white/5 shadow-inner relative overflow-hidden">
                             <div className="flex justify-between text-[9px] uppercase font-black mb-2 tracking-widest">
-                              <span className="text-muted-foreground">Tactical Risk Probability</span>
+                              <span className="text-muted-foreground">Tactical Risk Index</span>
                               <span className={selectedLocation.ai?.riskScore > 70 ? 'text-red-500' : 'text-blue-400'}>
                                 {simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%
                               </span>
@@ -422,9 +392,9 @@ export default function MissionControlDashboard() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-3 pt-4">
                           <Button 
-                            className="h-10 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-xl shadow-2xl transition-all"
+                            className="h-10 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-xl shadow-2xl"
                             onClick={handleEvacuationPlan}
                             disabled={isPlanning}
                           >
@@ -443,8 +413,8 @@ export default function MissionControlDashboard() {
                       </div>
                     ) : (
                       <div className="text-center py-20 opacity-10 flex flex-col items-center justify-center h-full space-y-4">
-                        <Activity className="w-12 h-12 animate-pulse" />
-                        <p className="text-[8px] uppercase font-black tracking-[0.5em]">Awaiting Uplink</p>
+                        <Activity className="w-12 h-12" />
+                        <p className="text-[8px] uppercase font-black tracking-[0.5em]">Awaiting Telemetry</p>
                       </div>
                     )}
                   </div>
@@ -464,7 +434,7 @@ export default function MissionControlDashboard() {
                       </div>
                       <div className="space-y-4">
                         <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-blue-400/80">
-                          <span>Wind Momentum</span>
+                          <span>Wind Velocity</span>
                           <span>{simValues.wind} km/h</span>
                         </div>
                         <Slider value={[simValues.wind]} onValueChange={([v]) => setSimValues(s => ({...s, wind: v}))} max={100} step={1} />
@@ -478,7 +448,7 @@ export default function MissionControlDashboard() {
                       </div>
                     </div>
                     <Button 
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-2xl border-b-4 border-blue-800 active:border-b-0 transition-all"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-2xl"
                       onClick={handleRunSimulation}
                       disabled={isSimulating}
                     >
@@ -493,7 +463,7 @@ export default function MissionControlDashboard() {
         </div>
       </main>
       
-      <footer className="h-8 border-t border-white/5 bg-black/90 px-4 flex items-center justify-between text-[8px] text-muted-foreground font-mono uppercase tracking-[0.2em] backdrop-blur-xl shrink-0">
+      <footer className="h-8 border-t border-white/5 bg-black/90 px-4 flex items-center justify-between text-[8px] text-muted-foreground font-mono uppercase tracking-[0.2em] shrink-0">
         <div className="flex items-center gap-6">
           <span className="flex items-center gap-2 text-green-500/50"><div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" /> VIIRS Link Online</span>
           <span className="flex items-center gap-2 text-blue-500/50"><div className="w-1 h-1 rounded-full bg-blue-500" /> Neural Engine Active</span>

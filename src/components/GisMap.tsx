@@ -52,32 +52,23 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         style: `https://api.maptiler.com/maps/hybrid/style.json?key=${maptilerKey}`,
         center: [0, 20],
         zoom: 1.8,
-        pitch: 45, // Default 3D pitch
+        pitch: 0,
         bearing: 0,
         antialias: true,
-        hash: false,
-        projection: { name: 'globe' } as any,
         preserveDrawingBuffer: true 
       });
 
-      map.current.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+      map.current.addControl(new maplibregl.NavigationControl(), 'top-right');
       
       map.current.on('load', () => {
         if (!map.current) return;
 
-        // Custom 3D atmosphere
-        map.current.setFog({
-          color: 'rgb(5, 5, 6)',
-          highColor: 'rgb(220, 38, 38)',
-          horizonBlend: 0.1,
-          spaceColor: 'rgb(0, 0, 0)',
-          starIntensity: 0.5
-        } as any);
-
+        // Add Fire Burn Source
         map.current.addSource('active-burn', {
           'type': 'geojson',
-          'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [] } }
+          'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [] } } as any
         });
+        
         map.current.addLayer({
           'id': 'active-burn-layer',
           'type': 'fill',
@@ -89,21 +80,28 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
           }
         });
 
+        // Add Spread Prediction Source
         map.current.addSource('predicted-spread', {
           'type': 'geojson',
-          'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [] } }
+          'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [] } } as any
         });
+        
         map.current.addLayer({
           'id': 'predicted-spread-layer',
           'type': 'fill',
           'source': 'predicted-spread',
-          'paint': { 'fill-color': '#ef4444', 'fill-opacity': 0.25 }
+          'paint': { 
+            'fill-color': '#ef4444', 
+            'fill-opacity': 0.25 
+          }
         });
 
+        // Add Evacuation Route Source
         map.current.addSource('evacuation-routes', {
           'type': 'geojson',
-          'data': { 'type': 'FeatureCollection', 'features': [] }
+          'data': { 'type': 'FeatureCollection', 'features': [] } as any
         });
+        
         map.current.addLayer({
           'id': 'route-layer',
           'type': 'line',
@@ -118,7 +116,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
       });
 
     } catch (err) {
-      setError('3D Globe Engine failed to initialize.');
+      setError('Map engine failed to initialize.');
     }
 
     return () => {
@@ -143,84 +141,75 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
     return [coords];
   };
 
+  const updateMapLayers = () => {
+    if (!map.current || !selectedLocation) return;
+    
+    const windDir = selectedLocation.weather?.windDir || 45;
+    const center: [number, number] = [selectedLocation.longitude, selectedLocation.latitude];
+
+    const burnSource = map.current.getSource('active-burn') as maplibregl.GeoJSONSource;
+    if (burnSource) {
+      burnSource.setData({
+        'type': 'Feature',
+        'geometry': { 'type': 'Polygon', 'coordinates': createTacticalPolygon(center, 0.6, windDir) }
+      } as any);
+    }
+
+    const spreadSource = map.current.getSource('predicted-spread') as maplibregl.GeoJSONSource;
+    if (spreadSource) {
+      spreadSource.setData({
+        'type': 'Feature',
+        'geometry': { 'type': 'Polygon', 'coordinates': createTacticalPolygon(center, simSpreadRadius, windDir) }
+      } as any);
+    }
+  };
+
   useEffect(() => {
     if (!map.current || !selectedLocation) return;
 
     map.current.flyTo({
       center: [selectedLocation.longitude, selectedLocation.latitude],
-      zoom: 15.8,
+      zoom: 14.5,
       duration: 3000,
-      pitch: 65,
-      bearing: 30, // Tilted view for better 3D depth
+      pitch: 45,
+      bearing: 0,
       essential: true
     });
 
-    const updateZones = () => {
-      if (!map.current || !selectedLocation) return;
-      const windDir = selectedLocation.weather?.windDir || 45;
-      
-      const burnData = createTacticalPolygon([selectedLocation.longitude, selectedLocation.latitude], 0.6, windDir);
-      const activeBurnSource = map.current.getSource('active-burn') as any;
-      if (activeBurnSource) {
-        activeBurnSource.setData({
-          'type': 'Feature',
-          'geometry': { 'type': 'Polygon', 'coordinates': burnData }
-        });
-      }
-
-      const spreadData = createTacticalPolygon([selectedLocation.longitude, selectedLocation.latitude], simSpreadRadius, windDir);
-      const predictedSpreadSource = map.current.getSource('predicted-spread') as any;
-      if (predictedSpreadSource) {
-        predictedSpreadSource.setData({
-          'type': 'Feature',
-          'geometry': { 'type': 'Polygon', 'coordinates': spreadData }
-        });
-      }
-    };
-
-    setTimeout(updateZones, 2000);
+    // Short delay to ensure map source is ready if it's the first time
+    const timer = setTimeout(updateMapLayers, 500);
+    return () => clearTimeout(timer);
   }, [selectedLocation]);
 
   useEffect(() => {
-    if (!map.current || !selectedLocation) return;
-    const windDir = selectedLocation.weather?.windDir || 45;
-    const spreadData = createTacticalPolygon([selectedLocation.longitude, selectedLocation.latitude], simSpreadRadius, windDir);
-    const predictedSpreadSource = map.current.getSource('predicted-spread') as any;
-    if (predictedSpreadSource) {
-      predictedSpreadSource.setData({
-        'type': 'Feature',
-        'geometry': { 'type': 'Polygon', 'coordinates': spreadData }
-      });
-    }
+    updateMapLayers();
   }, [simSpreadRadius]);
 
   useEffect(() => {
     if (!map.current) return;
     
-    const routeSource = map.current.getSource('evacuation-routes') as any;
+    const routeSource = map.current.getSource('evacuation-routes') as maplibregl.GeoJSONSource;
     if (!routeSource) return;
 
     if (!evacuationPlan) {
-      routeSource.setData({ 'type': 'FeatureCollection', 'features': [] });
+      routeSource.setData({ 'type': 'FeatureCollection', 'features': [] } as any);
       return;
     }
 
-    const routeFeature = {
-      'type': 'Feature',
-      'geometry': {
-        'type': 'LineString',
-        'coordinates': evacuationPlan.route.map(p => [p.lng, p.lat])
-      }
-    };
-
     routeSource.setData({
       'type': 'FeatureCollection',
-      'features': [routeFeature]
-    });
+      'features': [{
+        'type': 'Feature',
+        'geometry': {
+          'type': 'LineString',
+          'coordinates': evacuationPlan.route.map(p => [p.lng, p.lat])
+        }
+      }]
+    } as any);
 
     const bounds = new maplibregl.LngLatBounds();
     evacuationPlan.route.forEach(c => bounds.extend([c.lng, c.lat]));
-    map.current.fitBounds(bounds, { padding: 50, duration: 2500, pitch: 55, bearing: 15 });
+    map.current.fitBounds(bounds, { padding: 50, duration: 2500 });
   }, [evacuationPlan]);
 
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -231,7 +220,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
 
     hotspots.forEach(hs => {
       const el = document.createElement('div');
-      el.className = 'w-4 h-4 bg-red-600 rounded-full border-2 border-white/50 shadow-[0_0_20px_rgba(255,0,0,0.9)] cursor-pointer animate-pulse-slow';
+      el.className = 'w-5 h-5 bg-red-600 rounded-full border-2 border-white shadow-[0_0_15px_rgba(239,68,68,0.8)] cursor-pointer hover:scale-125 transition-transform';
       
       el.onclick = (e) => {
         e.stopPropagation();
@@ -254,11 +243,11 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         <Button 
           variant="secondary" 
           size="sm" 
-          className="bg-black/90 hover:bg-black text-[8px] font-black uppercase px-3 h-7 rounded-lg border border-white/20 backdrop-blur-xl shadow-2xl"
+          className="bg-black/80 hover:bg-black text-[10px] font-bold uppercase px-3 h-8 rounded-lg border border-white/20 backdrop-blur-md"
           onClick={() => {
             if(navigator.geolocation) {
               navigator.geolocation.getCurrentPosition(p => {
-                map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 14, pitch: 60 });
+                map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 12 });
               });
             }
           }}
@@ -267,21 +256,21 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         </Button>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 p-2.5 bg-black/80 backdrop-blur-md border border-white/10 rounded-lg space-y-1 text-[7px] font-black uppercase tracking-[0.1em] shadow-2xl">
+      <div className="absolute bottom-4 left-4 z-10 p-3 bg-black/80 backdrop-blur-md border border-white/10 rounded-lg space-y-1.5 text-[8px] font-black uppercase tracking-wider">
          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-red-900 border border-red-600 rounded-sm" />
-            <span className="text-white/60">Burn Core</span>
+            <div className="w-2.5 h-2.5 bg-red-900 border border-red-600 rounded-sm" />
+            <span className="text-white/70">Active Burn Core</span>
          </div>
          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 border border-red-500 rounded-sm" />
-            <span className="text-white/60">Risk Vector</span>
+            <div className="w-2.5 h-2.5 bg-red-500/30 border border-red-500 rounded-sm" />
+            <span className="text-white/70">AI Spread Vector</span>
          </div>
       </div>
 
       {error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-50 text-red-500 text-[9px] font-black uppercase text-center p-6">
-          <AlertTriangle className="w-6 h-6 mb-2 animate-bounce" /> 
-          <div>Signal Lost</div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50 text-red-500 text-xs font-bold p-6 text-center">
+          <AlertTriangle className="w-8 h-8 mb-2 animate-pulse" /> 
+          <div>{error}</div>
         </div>
       )}
     </div>
