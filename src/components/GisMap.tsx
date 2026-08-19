@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type EvacuationOutput } from '@/ai/flows/evacuation-flow';
-import { Crosshair, AlertTriangle, Box, Globe as GlobeIcon, Zap, Download } from 'lucide-react';
+import { Crosshair, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface MapProps {
@@ -51,19 +51,28 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         container: mapContainer.current,
         style: `https://api.maptiler.com/maps/hybrid/style.json?key=${maptilerKey}`,
         center: [0, 20],
-        zoom: 1.5,
-        pitch: 0,
+        zoom: 1.8,
+        pitch: 45, // Default 3D pitch
         bearing: 0,
         antialias: true,
         hash: false,
         projection: { name: 'globe' } as any,
-        preserveDrawingBuffer: true // Required for screenshots
+        preserveDrawingBuffer: true 
       });
 
-      map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      map.current.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
       
       map.current.on('load', () => {
         if (!map.current) return;
+
+        // Custom 3D atmosphere
+        map.current.setFog({
+          color: 'rgb(5, 5, 6)',
+          highColor: 'rgb(220, 38, 38)',
+          horizonBlend: 0.1,
+          spaceColor: 'rgb(0, 0, 0)',
+          starIntensity: 0.5
+        } as any);
 
         map.current.addSource('active-burn', {
           'type': 'geojson',
@@ -139,10 +148,10 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
 
     map.current.flyTo({
       center: [selectedLocation.longitude, selectedLocation.latitude],
-      zoom: 15.5,
-      duration: 2500,
-      pitch: 60,
-      bearing: 0,
+      zoom: 15.8,
+      duration: 3000,
+      pitch: 65,
+      bearing: 30, // Tilted view for better 3D depth
       essential: true
     });
 
@@ -211,7 +220,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
 
     const bounds = new maplibregl.LngLatBounds();
     evacuationPlan.route.forEach(c => bounds.extend([c.lng, c.lat]));
-    map.current.fitBounds(bounds, { padding: 50, duration: 2000, pitch: 45 });
+    map.current.fitBounds(bounds, { padding: 50, duration: 2500, pitch: 55, bearing: 15 });
   }, [evacuationPlan]);
 
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -222,7 +231,7 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
 
     hotspots.forEach(hs => {
       const el = document.createElement('div');
-      el.className = 'w-5 h-5 bg-red-600 rounded-full border-2 border-white shadow-[0_0_15px_rgba(255,0,0,0.8)] cursor-pointer animate-pulse';
+      el.className = 'w-4 h-4 bg-red-600 rounded-full border-2 border-white/50 shadow-[0_0_20px_rgba(255,0,0,0.9)] cursor-pointer animate-pulse-slow';
       
       el.onclick = (e) => {
         e.stopPropagation();
@@ -238,14 +247,14 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
   }, [hotspots, locations, onLocationSelect]);
 
   return (
-    <div className="w-full h-full relative bg-black rounded-3xl overflow-hidden">
+    <div className="w-full h-full relative bg-black rounded-xl overflow-hidden shadow-2xl">
       <div ref={mapContainer} className="w-full h-full" />
       
       <div className="absolute top-4 left-4 z-10 flex flex-col gap-2">
         <Button 
           variant="secondary" 
           size="sm" 
-          className="bg-black/90 hover:bg-black text-[9px] font-black uppercase px-3 h-8 rounded-xl border border-white/10 backdrop-blur-xl"
+          className="bg-black/90 hover:bg-black text-[8px] font-black uppercase px-3 h-7 rounded-lg border border-white/20 backdrop-blur-xl shadow-2xl"
           onClick={() => {
             if(navigator.geolocation) {
               navigator.geolocation.getCurrentPosition(p => {
@@ -258,21 +267,21 @@ const GisMap = forwardRef<GisMapHandle, MapProps>(({
         </Button>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 p-3 bg-black/90 backdrop-blur-2xl border border-white/10 rounded-xl space-y-1.5 text-[8px] font-black uppercase tracking-[0.1em] shadow-2xl">
+      <div className="absolute bottom-4 left-4 z-10 p-2.5 bg-black/80 backdrop-blur-md border border-white/10 rounded-lg space-y-1 text-[7px] font-black uppercase tracking-[0.1em] shadow-2xl">
          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-red-900 border border-red-600 rounded" />
-            <span className="text-white/80">Active Burn</span>
+            <div className="w-2 h-2 bg-red-900 border border-red-600 rounded-sm" />
+            <span className="text-white/60">Burn Core</span>
          </div>
          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 border border-red-500 rounded" />
-            <span className="text-white/80">AI Expansion</span>
+            <div className="w-2 h-2 border border-red-500 rounded-sm" />
+            <span className="text-white/60">Risk Vector</span>
          </div>
       </div>
 
       {error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-50 text-red-500 text-[10px] font-black uppercase text-center p-6">
-          <AlertTriangle className="w-8 h-8 mb-2 animate-bounce" /> 
-          <div>Visualization Offline</div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-50 text-red-500 text-[9px] font-black uppercase text-center p-6">
+          <AlertTriangle className="w-6 h-6 mb-2 animate-bounce" /> 
+          <div>Signal Lost</div>
         </div>
       )}
     </div>
