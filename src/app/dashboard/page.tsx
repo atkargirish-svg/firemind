@@ -58,7 +58,6 @@ export default function MissionControlDashboard() {
   const [isPlanning, setIsPlanning] = useState(false);
   const [evacuationPlan, setEvacuationPlan] = useState<EvacuationOutput | null>(null);
 
-  // Scenario Simulator State
   const [simValues, setSimValues] = useState({ temp: 35, humidity: 15, wind: 25 });
   const [simResult, setSimResult] = useState<any>(null);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -102,77 +101,124 @@ export default function MissionControlDashboard() {
   const handleDownloadReport = async () => {
     if (!selectedLocation) return;
     
-    toast({ title: "Generating Report", description: "Assembling tactical data..." });
+    toast({ title: "Generating Tactical Report", description: "Assembling mission intelligence..." });
 
     try {
-      const doc = new jsPDF();
+      const doc = new jsPDF('p', 'mm', 'a4');
       const mapImage = mapRef.current?.getScreenshot();
+      const risk = simResult || selectedLocation.ai;
+      const riskColor = risk?.riskScore > 70 ? [220, 38, 38] : risk?.riskScore > 40 ? [234, 179, 8] : [34, 197, 94];
 
-      // Header
-      doc.setFillColor(5, 5, 6);
-      doc.rect(0, 0, 210, 40, 'F');
+      // 1. Dark Theme Header
+      doc.setFillColor(10, 10, 12);
+      doc.rect(0, 0, 210, 50, 'F');
+      
+      // Logo/Accent
+      doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
+      doc.rect(10, 10, 2, 30, 'F');
+
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(24);
+      doc.setFontSize(26);
       doc.setFont("helvetica", "bold");
-      doc.text("FIREMIND MISSION REPORT", 20, 25);
+      doc.text("FIREMIND", 20, 28);
       
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
-      doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 32);
+      doc.setTextColor(150, 150, 150);
+      doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
+      
+      // Top Right Meta
+      doc.setFontSize(8);
+      doc.text(`UID: ${selectedLocation.id.toUpperCase()}`, 190, 18, { align: 'right' });
+      doc.text(`TIMESTAMP: ${new Date().toISOString()}`, 190, 24, { align: 'right' });
+      doc.text(`SECURITY: CLASSIFIED`, 190, 30, { align: 'right' });
 
-      // Map Section
+      // 2. Sector Overview Banner
+      doc.setFillColor(245, 245, 247);
+      doc.rect(10, 60, 190, 35, 'F');
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text(selectedLocation.name.toUpperCase(), 15, 75);
+      
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(100, 100, 100);
+      doc.text(`LATITUDE: ${selectedLocation.latitude.toFixed(6)}`, 15, 83);
+      doc.text(`LONGITUDE: ${selectedLocation.longitude.toFixed(6)}`, 15, 89);
+
+      // Risk Gauge in Banner
+      doc.setFillColor(230, 230, 235);
+      doc.rect(140, 65, 55, 25, 'F');
+      doc.setTextColor(riskColor[0], riskColor[1], riskColor[2]);
+      doc.setFontSize(22);
+      doc.setFont("helvetica", "bold");
+      doc.text(`${risk?.riskScore || 0}%`, 167.5, 83, { align: 'center' });
+      doc.setFontSize(8);
+      doc.text(risk?.classification?.toUpperCase() || "PENDING", 167.5, 88, { align: 'center' });
+
+      // 3. Visual Target (Map)
+      doc.setTextColor(10, 10, 12);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("TARGET SECTOR VISUAL", 10, 105);
+      
       if (mapImage) {
-        doc.addImage(mapImage, 'PNG', 15, 45, 180, 80);
+        doc.setDrawColor(200, 200, 200);
+        doc.rect(9.5, 109.5, 191, 81);
+        doc.addImage(mapImage, 'PNG', 10, 110, 190, 80);
+      } else {
+        doc.setFillColor(240, 240, 240);
+        doc.rect(10, 110, 190, 80, 'F');
+        doc.text("SATELLITE IMAGE NOT AVAILABLE", 105, 150, { align: 'center' });
       }
 
-      // Tactical Data
-      doc.setTextColor(0, 0, 0);
-      doc.setFontSize(16);
-      doc.setFont("helvetica", "bold");
-      doc.text("Sector Assessment", 20, 140);
+      // 4. Intelligence Grid
+      let yPos = 205;
       
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Location: ${selectedLocation.name}`, 20, 150);
-      doc.text(`Coordinates: ${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`, 20, 157);
-
-      // Risk Grid
-      const risk = simResult || selectedLocation.ai;
-      doc.setDrawColor(220, 38, 38);
-      doc.setLineWidth(0.5);
-      doc.line(20, 165, 190, 165);
-
+      // Weather Data (Col 1)
+      doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.text("AI Tactical Risk Score:", 20, 175);
-      doc.setTextColor(220, 38, 38);
-      doc.text(`${risk?.riskScore || 0}% (${risk?.classification || 'ANALYZING'})`, 70, 175);
-      
-      doc.setTextColor(0, 0, 0);
-      doc.text("Weather Conditions:", 20, 185);
+      doc.text("ATMOSPHERIC METRICS", 15, yPos);
       doc.setFont("helvetica", "normal");
-      doc.text(`Temp: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 30, 192);
-      doc.text(`Wind: ${selectedLocation.weather?.wind?.toFixed(0) || '--'} km/h`, 30, 199);
-      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 30, 206);
+      doc.text(`Temperature: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 15, yPos + 8);
+      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 15, yPos + 15);
+      doc.text(`Wind Speed: ${selectedLocation.weather?.wind?.toFixed(1) || '--'} km/h`, 15, yPos + 22);
 
-      // Contributing Factors
+      // AI Factors (Col 2)
       doc.setFont("helvetica", "bold");
-      doc.text("Explainable AI Factors:", 20, 220);
+      doc.text("EXPLAINABLE AI INSIGHTS", 80, yPos);
       doc.setFont("helvetica", "normal");
       const factors = risk?.contributingFactors || [];
-      factors.forEach((f: string, i: number) => {
-        doc.text(`- ${f}`, 30, 227 + (i * 7));
+      factors.slice(0, 3).forEach((f: string, i: number) => {
+        doc.text(`> ${f}`, 80, yPos + 8 + (i * 7));
       });
 
-      // Footer
+      // Tactical Recommendation (Col 3)
+      doc.setFont("helvetica", "bold");
+      doc.text("MISSION RECOMMENDATION", 145, yPos);
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.setTextColor(150, 150, 150);
-      doc.text("CONFIDENTIAL - FIREMIND TACTICAL UNIT v2.0 - SATELLITE ENCRYPTED", 105, 285, { align: 'center' });
+      const recommendation = risk?.riskScore > 70 
+        ? "Deploy immediate aerial suppression. Evacuate radius 5km." 
+        : risk?.riskScore > 40 
+        ? "Maintain satellite watch. Prepare local fire crews."
+        : "Standard monitoring active. No critical anomalies.";
+      doc.text(doc.splitTextToSize(recommendation, 55), 145, yPos + 8);
 
-      doc.save(`FIREMIND_REPORT_${selectedLocation.name.replace(/\s/g, '_')}.pdf`);
-      toast({ title: "Report Downloaded", description: "Tactical brief saved to device." });
+      // 5. Footer Security Branding
+      doc.setDrawColor(220, 220, 220);
+      doc.line(10, 275, 200, 275);
+      doc.setFontSize(7);
+      doc.setTextColor(150, 150, 150);
+      doc.text("DOCUMENT PROPERTY OF FIREMIND TACTICAL UNIT // DO NOT DISTRIBUTE // SATELLITE ENCRYPTED TRANSMISSION", 105, 285, { align: 'center' });
+
+      doc.save(`FIREMIND_BRIEF_${selectedLocation.name.replace(/\s/g, '_')}_${Date.now()}.pdf`);
+      toast({ title: "Report Ready", description: "Tactical briefing saved to device." });
     } catch (err) {
       console.error(err);
-      toast({ variant: "destructive", title: "Report Failed", description: "Critical system error during PDF assembly." });
+      toast({ variant: "destructive", title: "Report Error", description: "Failed to assemble mission intelligence." });
     }
   };
 
