@@ -1,4 +1,3 @@
-
 import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
@@ -6,7 +5,7 @@ import { googleAI } from '@genkit-ai/google-genai';
  * FIREMIND TACTICAL LINK - GROQ LPU ACCELERATION
  * Using Llama 3.3 70B for sub-second mission critical inference.
  */
-// Key is now fetched ONLY from environment variables for security.
+// Keys are fetched ONLY from environment variables for security.
 export const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 export const GROQ_MODEL = 'llama-3.3-70b-versatile'; 
 
@@ -64,7 +63,7 @@ export async function callGroq(messages: any[], jsonMode = false) {
       if (text) return text;
       throw new Error("Gemini Fallback also timed out.");
     } catch (geminiError) {
-      return "Tactical Node Offline: Inference systems are currently unavailable. Please verify satellite uplink.";
+      return "Tactical Node Offline: Inference systems are currently unavailable. Please verify satellite uplink in Command Center.";
     }
   }
 }

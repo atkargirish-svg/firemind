@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -13,20 +12,11 @@ import {
   Radio,
   RefreshCw,
   Brain,
-  Globe,
   Activity,
   Navigation,
-  ShieldCheck,
   AlertTriangle,
-  Clock,
   Database,
-  SlidersHorizontal,
-  Info,
-  Zap,
-  ChevronLeft,
-  Droplets,
-  CloudRain,
-  Sun
+  ChevronLeft
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +32,7 @@ import { generateEvacuationRoute, type EvacuationOutput } from '@/ai/flows/evacu
 import { predictWildfireRisk } from '@/ai/flows/predict-wildfire-flow';
 import { useToast } from '@/hooks/use-toast';
 import { seedDemoData } from '@/lib/demo-data-seeder';
-import { Separator } from '@/components/ui/separator';
+import Chatbot from '@/components/Chatbot';
 
 const GisMap = dynamic(() => import('@/components/GisMap'), { 
   ssr: false,
@@ -87,7 +77,6 @@ export default function MissionControlDashboard() {
 
   const handleRunSimulation = async () => {
     setIsSimulating(true);
-    setSimResult(null);
     try {
       const result = await predictWildfireRisk({
         temperature: simValues.temp,
@@ -99,7 +88,7 @@ export default function MissionControlDashboard() {
       setSimResult(result);
       toast({ title: "Simulation Complete", description: `Tactical Risk Score: ${result.riskScore}% recalculated.` });
     } catch (e) {
-      toast({ variant: "destructive", title: "Simulation Error", description: "Fail-safe heuristics not available." });
+      toast({ variant: "destructive", title: "Simulation Error" });
     } finally {
       setIsSimulating(false);
     }
@@ -107,7 +96,7 @@ export default function MissionControlDashboard() {
 
   const handleSeedSnapshot = async () => {
     setIsSeeding(true);
-    toast({ title: "SNAPSHOT LOADING", description: "Injecting Global Wildfire Snapshot (Aug 2026)..." });
+    toast({ title: "SNAPSHOT LOADING", description: "Injecting Global Wildfire Snapshot..." });
     try {
       await seedDemoData(db);
       toast({ title: "Snapshot Ready", description: "Global thermal incidents synchronized." });
@@ -157,7 +146,7 @@ export default function MissionControlDashboard() {
       });
 
       await batch.commit();
-      toast({ title: "Satellite Sync Ready", description: `${result.data.length} thermal points detected.` });
+      toast({ title: "Satellite Sync Ready", description: `${result.data.length} points detected.` });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Sync Failed", description: e.message });
     } finally {
@@ -168,8 +157,6 @@ export default function MissionControlDashboard() {
   const handleEvacuationPlan = async () => {
     if (!selectedLocation) return;
     setIsPlanning(true);
-    toast({ title: "AI Deployment", description: "Calculating safe passage vectors avoiding burn perimeters..." });
-
     try {
       const hotspotsForAI = hotspots?.map(h => ({ lat: h.latitude, lng: h.longitude })) || [];
       const plan = await generateEvacuationRoute({
@@ -190,7 +177,7 @@ export default function MissionControlDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body">
+    <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body overflow-x-hidden">
       <header className="border-b border-white/5 bg-black/80 backdrop-blur-2xl sticky top-0 z-50 shrink-0">
         <div className="max-w-[1920px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 md:gap-6">
@@ -214,7 +201,7 @@ export default function MissionControlDashboard() {
             <Button 
               size="sm" 
               variant="outline"
-              className="hidden sm:flex rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4 md:px-6 border-white/10 hover:bg-white/5"
+              className="hidden sm:flex rounded-xl h-9 text-[10px] font-black uppercase tracking-widest px-4 border-white/10 hover:bg-white/5"
               onClick={handleSeedSnapshot}
               disabled={isSeeding}
             >
@@ -236,7 +223,7 @@ export default function MissionControlDashboard() {
 
       <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 md:p-6 grid grid-cols-12 gap-4 md:gap-6 lg:overflow-hidden lg:h-[calc(100vh-64px-40px)]">
         
-        {/* Sidebar: Registry (Order 2 on Mobile) */}
+        {/* Sidebar: Registry */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 order-2 lg:order-1 overflow-hidden">
           <Card className="bg-white/[0.02] border-white/5 flex-1 flex flex-col overflow-hidden rounded-3xl shadow-2xl backdrop-blur-md min-h-[400px] lg:min-h-0">
             <CardHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between shrink-0">
@@ -275,9 +262,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map (Order 1 on Mobile) */}
+        {/* Center: Map */}
         <div className="col-span-12 lg:col-span-6 flex flex-col gap-6 order-1 lg:order-2 overflow-y-auto lg:overflow-hidden">
-          <Card className="h-[450px] md:h-[600px] lg:flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl shrink-0">
+          <Card className="h-[400px] md:h-[500px] lg:flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl shrink-0">
             <GisMap 
               locations={locations || []} 
               hotspots={hotspots || []} 
@@ -296,7 +283,7 @@ export default function MissionControlDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[150px]">
+              <ScrollArea className="h-[120px]">
                 <div className="p-4 space-y-2">
                   {alerts?.map((alert) => (
                     <div key={alert.id} className="flex gap-4 text-[10px] p-3 rounded-2xl bg-red-500/5 border border-red-500/10 items-start">
@@ -316,7 +303,7 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Right Col: Analysis (Order 3 on Mobile) */}
+        {/* Right Col: Analysis */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 order-3 lg:order-3 overflow-hidden">
           <Card className="bg-white/[0.02] border-white/5 flex-1 shadow-2xl backdrop-blur-md rounded-3xl overflow-hidden flex flex-col min-h-[500px] lg:min-h-0">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
@@ -421,6 +408,9 @@ export default function MissionControlDashboard() {
         </div>
         <div className="opacity-30 tracking-[0.3em] md:tracking-[0.6em] font-black">FireMind v2.0</div>
       </footer>
+      
+      {/* Dynamic Chatbot Window */}
+      <Chatbot />
     </div>
   );
 }
