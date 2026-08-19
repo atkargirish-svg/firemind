@@ -191,14 +191,14 @@ export default function MissionControlDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body overflow-hidden">
+    <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body overflow-x-hidden">
       {/* Background Ambience */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-red-900/10 blur-[150px] rounded-full opacity-30 animate-pulse-slow" />
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900/10 blur-[150px] rounded-full opacity-30" />
       </div>
 
-      <header className="relative z-50 h-16 glass-bubble m-4 mb-2 rounded-[2rem] flex items-center justify-between px-6 border border-white/10 mx-4">
+      <header className="relative z-50 h-16 glass-bubble m-4 mb-2 rounded-[2rem] flex items-center justify-between px-6 border border-white/10 shrink-0">
         <div className="flex items-center gap-4">
           <Link href="/" className="hover:opacity-70 transition-opacity">
             <div className="bg-white/10 p-2 rounded-full backdrop-blur-md border border-white/10">
@@ -209,14 +209,14 @@ export default function MissionControlDashboard() {
             <div className="bg-red-600 p-2 rounded-xl shadow-[0_0_20px_rgba(220,38,38,0.4)]">
               <Flame className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-xl font-black tracking-tighter uppercase font-headline">FIREMIND OPS</h1>
+            <h1 className="text-xl font-black tracking-tighter uppercase font-headline hidden sm:block">FIREMIND OPS</h1>
           </div>
         </div>
         
         <div className="flex items-center gap-3">
           <Button 
             variant="ghost" 
-            className="h-10 rounded-full text-[10px] font-black uppercase tracking-widest px-6 glass-bubble border-white/5"
+            className="h-10 rounded-full text-[10px] font-black uppercase tracking-widest px-6 glass-bubble border-white/5 hidden md:flex"
             onClick={handleSeedSnapshot}
             disabled={isSeeding}
           >
@@ -234,10 +234,10 @@ export default function MissionControlDashboard() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-100px)] overflow-hidden">
+      <main className="relative z-10 flex-1 w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-104px)] lg:overflow-hidden">
         
         {/* Left Sidebar: Thermal Registry */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col h-full overflow-hidden order-2 lg:order-1">
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-[400px] lg:h-full overflow-hidden order-2 lg:order-1">
           <Card className="glass-bubble rounded-[2.5rem] flex-1 flex flex-col overflow-hidden border-white/10">
             <CardHeader className="p-5 border-b border-white/5 bg-white/5 shrink-0">
               <div className="flex items-center justify-between">
@@ -266,8 +266,8 @@ export default function MissionControlDashboard() {
                       </div>
                       <h4 className="text-[12px] font-black truncate mb-2 uppercase tracking-tight">{loc.name}</h4>
                       <div className="flex gap-4 text-[10px] font-mono opacity-60">
-                        <div className="flex items-center gap-1.5"><Thermometer className="w-3.5 h-3.5 text-red-500" /> {loc.weather?.temp?.toFixed(0)}°C</div>
                         <div className="flex items-center gap-1.5"><Wind className="w-3.5 h-3.5 text-blue-400" /> {loc.weather?.wind?.toFixed(0)}KM</div>
+                        <div className="flex items-center gap-1.5"><Thermometer className="w-3.5 h-3.5 text-red-500" /> {loc.weather?.temp?.toFixed(0)}°C</div>
                       </div>
                     </motion.div>
                   ))}
@@ -277,9 +277,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map HUB */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-full overflow-hidden order-1 lg:order-2">
-          <div className="flex-1 glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl">
+        {/* Center: Map HUB - Optimized for Laptop Square Aspect */}
+        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 order-1 lg:order-2">
+          <div className="w-full h-[350px] lg:h-auto lg:aspect-square glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl shrink-0">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -292,16 +292,16 @@ export default function MissionControlDashboard() {
             />
           </div>
           
-          <Card className="h-44 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:block border-white/10">
-            <CardHeader className="p-4 border-b border-white/5 bg-white/5">
+          <Card className="flex-1 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:flex flex-col border-white/10">
+            <CardHeader className="p-4 border-b border-white/5 bg-white/5 shrink-0">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
                 <ShieldAlert className="w-3.5 h-3.5" /> Tactical Intel Stream
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <ScrollArea className="h-28">
+            <CardContent className="p-0 flex-1 overflow-hidden">
+              <ScrollArea className="h-full">
                 <div className="p-4 space-y-2">
-                  {alerts?.slice(0, 5).map((alert) => (
+                  {alerts?.map((alert) => (
                     <div key={alert.id} className="flex gap-4 text-[10px] p-3 rounded-2xl bg-white/5 border border-white/5 items-center">
                       <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
                       <p className="text-white/80 font-bold truncate tracking-tight">{alert.message}</p>
@@ -318,7 +318,7 @@ export default function MissionControlDashboard() {
         <div className="col-span-12 lg:col-span-3 flex flex-col h-full overflow-hidden order-3 lg:order-3">
           <Card className="glass-bubble rounded-[2.5rem] flex-1 overflow-hidden flex flex-col border-white/10">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
-              <TabsList className="bg-white/5 w-full rounded-none h-14 border-b border-white/10 p-2">
+              <TabsList className="bg-white/5 w-full rounded-none h-14 border-b border-white/10 p-2 shrink-0">
                 <TabsTrigger value="analysis" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-red-500">Mission Intel</TabsTrigger>
                 <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-blue-500">Spread Sim</TabsTrigger>
               </TabsList>
