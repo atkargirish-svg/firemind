@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -191,7 +192,7 @@ export default function MissionControlDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body overflow-x-hidden">
+    <div className="h-screen bg-[#050506] text-white flex flex-col font-body overflow-hidden">
       {/* Background Ambience */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-red-900/10 blur-[150px] rounded-full opacity-30 animate-pulse-slow" />
@@ -234,11 +235,11 @@ export default function MissionControlDashboard() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-104px)] lg:overflow-hidden">
+      <main className="relative z-10 flex-1 w-full px-4 grid grid-cols-12 gap-4 overflow-hidden mb-2">
         
         {/* Left Sidebar: Thermal Registry */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col h-[400px] lg:h-full overflow-hidden order-2 lg:order-1">
-          <Card className="glass-bubble rounded-[2.5rem] flex-1 flex flex-col overflow-hidden border-white/10">
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-[300px] lg:h-full overflow-hidden order-2 lg:order-1">
+          <Card className="glass-bubble rounded-[2.5rem] flex-1 flex flex-col overflow-hidden border-white/10 shadow-xl">
             <CardHeader className="p-5 border-b border-white/5 bg-white/5 shrink-0">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2 text-blue-400">
@@ -277,9 +278,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map HUB - Optimized for Laptop Square Aspect */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 order-1 lg:order-2">
-          <div className="w-full h-[350px] lg:h-auto lg:aspect-square glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl shrink-0">
+        {/* Center: Map HUB - Optimized for Laptop Viewport */}
+        <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-[400px] lg:h-full overflow-hidden order-1 lg:order-2">
+          <div className="flex-1 glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl shrink-0">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -292,7 +293,7 @@ export default function MissionControlDashboard() {
             />
           </div>
           
-          <Card className="flex-1 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:flex flex-col border-white/10">
+          <Card className="h-48 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:flex flex-col border-white/10 shrink-0 shadow-lg">
             <CardHeader className="p-4 border-b border-white/5 bg-white/5 shrink-0">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
                 <ShieldAlert className="w-3.5 h-3.5" /> Tactical Intel Stream
@@ -315,9 +316,9 @@ export default function MissionControlDashboard() {
         </div>
 
         {/* Right Panel: AI & Simulation */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col h-full overflow-hidden order-3 lg:order-3">
-          <Card className="glass-bubble rounded-[2.5rem] flex-1 overflow-hidden flex flex-col border-white/10">
-            <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-[500px] lg:h-full overflow-hidden order-3 lg:order-3">
+          <Card className="glass-bubble rounded-[2.5rem] flex-1 overflow-hidden flex flex-col border-white/10 shadow-xl">
+            <Tabs defaultValue="analysis" className="flex-1 flex flex-col overflow-hidden">
               <TabsList className="bg-white/5 w-full rounded-none h-14 border-b border-white/10 p-2 shrink-0">
                 <TabsTrigger value="analysis" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-red-500">Mission Intel</TabsTrigger>
                 <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-blue-500">Spread Sim</TabsTrigger>
@@ -426,7 +427,7 @@ export default function MissionControlDashboard() {
         </div>
       </main>
       
-      <footer className="h-10 glass-bubble m-4 mt-0 rounded-full px-6 flex items-center justify-between text-[9px] text-muted-foreground font-mono uppercase tracking-[0.2em] shrink-0 border border-white/5">
+      <footer className="h-10 glass-bubble mx-4 mb-4 rounded-full px-6 flex items-center justify-between text-[9px] text-muted-foreground font-mono uppercase tracking-[0.2em] shrink-0 border border-white/5 shadow-lg">
         <div className="flex items-center gap-6">
           <span className="flex items-center gap-2 text-green-500/50"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> SATELLITE LINK ACTIVE</span>
           <span className="flex items-center gap-2 text-blue-500/50"><div className="w-1.5 h-1.5 rounded-full bg-blue-500" /> NEURAL CORE ONLINE</span>
