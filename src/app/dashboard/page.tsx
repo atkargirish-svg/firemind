@@ -18,8 +18,7 @@ import {
   AlertTriangle,
   Database,
   ChevronLeft,
-  Download,
-  FileText
+  Download
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -109,11 +108,9 @@ export default function MissionControlDashboard() {
       const risk = simResult || selectedLocation.ai;
       const riskColor = risk?.riskScore > 70 ? [220, 38, 38] : risk?.riskScore > 40 ? [234, 179, 8] : [34, 197, 94];
 
-      // 1. Dark Theme Header
       doc.setFillColor(10, 10, 12);
       doc.rect(0, 0, 210, 50, 'F');
       
-      // Logo/Accent
       doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
       doc.rect(10, 10, 2, 30, 'F');
 
@@ -127,13 +124,11 @@ export default function MissionControlDashboard() {
       doc.setTextColor(150, 150, 150);
       doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
       
-      // Top Right Meta
       doc.setFontSize(8);
       doc.text(`UID: ${selectedLocation.id.toUpperCase()}`, 190, 18, { align: 'right' });
       doc.text(`TIMESTAMP: ${new Date().toISOString()}`, 190, 24, { align: 'right' });
       doc.text(`SECURITY: CLASSIFIED`, 190, 30, { align: 'right' });
 
-      // 2. Sector Overview Banner
       doc.setFillColor(245, 245, 247);
       doc.rect(10, 60, 190, 35, 'F');
       
@@ -148,7 +143,6 @@ export default function MissionControlDashboard() {
       doc.text(`LATITUDE: ${selectedLocation.latitude.toFixed(6)}`, 15, 83);
       doc.text(`LONGITUDE: ${selectedLocation.longitude.toFixed(6)}`, 15, 89);
 
-      // Risk Gauge in Banner
       doc.setFillColor(230, 230, 235);
       doc.rect(140, 65, 55, 25, 'F');
       doc.setTextColor(riskColor[0], riskColor[1], riskColor[2]);
@@ -158,7 +152,6 @@ export default function MissionControlDashboard() {
       doc.setFontSize(8);
       doc.text(risk?.classification?.toUpperCase() || "PENDING", 167.5, 88, { align: 'center' });
 
-      // 3. Visual Target (Map)
       doc.setTextColor(10, 10, 12);
       doc.setFontSize(10);
       doc.setFont("helvetica", "bold");
@@ -174,10 +167,8 @@ export default function MissionControlDashboard() {
         doc.text("SATELLITE IMAGE NOT AVAILABLE", 105, 150, { align: 'center' });
       }
 
-      // 4. Intelligence Grid
       let yPos = 205;
       
-      // Weather Data (Col 1)
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
       doc.text("ATMOSPHERIC METRICS", 15, yPos);
@@ -186,7 +177,6 @@ export default function MissionControlDashboard() {
       doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 15, yPos + 15);
       doc.text(`Wind Speed: ${selectedLocation.weather?.wind?.toFixed(1) || '--'} km/h`, 15, yPos + 22);
 
-      // AI Factors (Col 2)
       doc.setFont("helvetica", "bold");
       doc.text("EXPLAINABLE AI INSIGHTS", 80, yPos);
       doc.setFont("helvetica", "normal");
@@ -195,7 +185,6 @@ export default function MissionControlDashboard() {
         doc.text(`> ${f}`, 80, yPos + 8 + (i * 7));
       });
 
-      // Tactical Recommendation (Col 3)
       doc.setFont("helvetica", "bold");
       doc.text("MISSION RECOMMENDATION", 145, yPos);
       doc.setFont("helvetica", "normal");
@@ -207,7 +196,6 @@ export default function MissionControlDashboard() {
         : "Standard monitoring active. No critical anomalies.";
       doc.text(doc.splitTextToSize(recommendation, 55), 145, yPos + 8);
 
-      // 5. Footer Security Branding
       doc.setDrawColor(220, 220, 220);
       doc.line(10, 275, 200, 275);
       doc.setFontSize(7);
@@ -349,11 +337,12 @@ export default function MissionControlDashboard() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 md:p-6 grid grid-cols-12 gap-4 md:gap-6 lg:overflow-hidden lg:h-[calc(100vh-64px-40px)]">
+      {/* Optimized Laptop Grid Container */}
+      <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 md:p-6 grid grid-cols-12 gap-4 md:gap-6 lg:h-[calc(100vh-64px)] overflow-hidden">
         
-        {/* Sidebar: Registry */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 order-2 lg:order-1 overflow-hidden">
-          <Card className="bg-white/[0.02] border-white/5 flex-1 flex flex-col overflow-hidden rounded-3xl shadow-2xl backdrop-blur-md min-h-[400px] lg:min-h-0">
+        {/* Left Sidebar: Registry - Boxed & Professional */}
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 h-full overflow-hidden order-2 lg:order-1">
+          <Card className="bg-white/[0.02] border-white/5 flex-1 flex flex-col overflow-hidden rounded-3xl shadow-2xl backdrop-blur-md">
             <CardHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between shrink-0">
               <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2 text-blue-400">
                 <Activity className="w-4 h-4" /> Thermal Registry
@@ -378,7 +367,7 @@ export default function MissionControlDashboard() {
                         </Badge>
                       </div>
                       <h4 className="text-[12px] font-bold truncate mb-2">{loc.name}</h4>
-                      <div className="flex gap-4 mb-2 text-[10px] font-mono opacity-80">
+                      <div className="flex gap-4 text-[10px] font-mono opacity-80">
                         <div className="flex items-center gap-1.5"><Thermometer className="w-3 h-3 text-red-500" /> {loc.weather?.temp?.toFixed(1) || '--'}°C</div>
                         <div className="flex items-center gap-1.5"><Wind className="w-3 h-3 text-blue-400" /> {loc.weather?.wind?.toFixed(0) || '--'} km/h</div>
                       </div>
@@ -390,9 +379,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col gap-6 order-1 lg:order-2 overflow-y-auto lg:overflow-hidden">
-          <Card className="h-[400px] md:h-[500px] lg:flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl shrink-0">
+        {/* Center: The Map Box - Optimized for Laptop View */}
+        <div className="col-span-12 lg:col-span-6 flex flex-col gap-6 h-full overflow-hidden order-1 lg:order-2">
+          <Card className="flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl border border-white/10 group">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -403,27 +392,33 @@ export default function MissionControlDashboard() {
               selectedLocation={selectedLocation}
               simSpreadRadius={spreadRadius}
             />
+            {/* Minimalist Overlay for Professional Vibe */}
+            <div className="absolute top-4 right-14 z-10 hidden lg:block">
+              <div className="bg-black/80 backdrop-blur-xl border border-white/10 px-4 py-2 rounded-2xl text-[9px] font-black uppercase tracking-widest flex items-center gap-3">
+                <span className="text-muted-foreground">Status:</span>
+                <span className="text-green-500 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Satellite Active
+                </span>
+              </div>
+            </div>
           </Card>
           
-          <Card className="bg-white/[0.02] border-white/5 rounded-3xl overflow-hidden hidden md:block">
-            <CardHeader className="p-4 py-3 border-b border-white/5">
-              <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
-                <ShieldAlert className="w-4 h-4" /> Tactical Stream
+          {/* Tactical Stream - Compacted for Laptop Heights */}
+          <Card className="h-32 bg-white/[0.02] border-white/5 rounded-3xl overflow-hidden hidden lg:block shrink-0">
+            <CardHeader className="p-4 py-2 border-b border-white/5 flex flex-row items-center justify-between">
+              <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
+                <ShieldAlert className="w-3.5 h-3.5" /> Tactical Alerts
               </CardTitle>
+              <span className="text-[8px] font-mono opacity-40 uppercase">Live Stream</span>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[120px]">
+              <ScrollArea className="h-20">
                 <div className="p-4 space-y-2">
-                  {alerts?.map((alert) => (
-                    <div key={alert.id} className="flex gap-4 text-[10px] p-3 rounded-2xl bg-red-500/5 border border-red-500/10 items-start">
-                      <AlertTriangle className="w-3.5 h-3.5 text-red-500 animate-pulse" />
-                      <div className="flex-1">
-                        <div className="flex justify-between mb-1 opacity-60 font-mono uppercase text-[8px]">
-                          <span>Automated Alert</span>
-                          <span>{new Date(alert.timestamp).toLocaleTimeString()}</span>
-                        </div>
-                        <p className="text-white/80 leading-relaxed font-bold">{alert.message}</p>
-                      </div>
+                  {alerts?.slice(0, 5).map((alert) => (
+                    <div key={alert.id} className="flex gap-4 text-[10px] p-2 px-3 rounded-xl bg-red-500/5 border border-red-500/10 items-center">
+                      <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
+                      <p className="text-white/80 font-bold truncate">{alert.message}</p>
+                      <span className="ml-auto text-[8px] opacity-40 font-mono">{new Date(alert.timestamp).toLocaleTimeString()}</span>
                     </div>
                   ))}
                 </div>
@@ -432,52 +427,54 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Right Col: Analysis */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 order-3 lg:order-3 overflow-hidden">
-          <Card className="bg-white/[0.02] border-white/5 flex-1 shadow-2xl backdrop-blur-md rounded-3xl overflow-hidden flex flex-col min-h-[500px] lg:min-h-0">
+        {/* Right Panel: Intelligence & Analysis - Boxed */}
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 h-full overflow-hidden order-3 lg:order-3">
+          <Card className="bg-white/[0.02] border-white/5 flex-1 shadow-2xl backdrop-blur-md rounded-3xl overflow-hidden flex flex-col">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
-              <TabsList className="bg-white/5 w-full rounded-none h-12 border-b border-white/5">
-                <TabsTrigger value="analysis" className="flex-1 text-[10px] font-black uppercase tracking-widest">Intelligence</TabsTrigger>
-                <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest">Scenario</TabsTrigger>
+              <TabsList className="bg-white/5 w-full rounded-none h-12 border-b border-white/5 p-1">
+                <TabsTrigger value="analysis" className="flex-1 text-[9px] font-black uppercase tracking-widest rounded-xl data-[state=active]:bg-white/10">Intelligence</TabsTrigger>
+                <TabsTrigger value="simulator" className="flex-1 text-[9px] font-black uppercase tracking-widest rounded-xl data-[state=active]:bg-white/10">Scenario</TabsTrigger>
               </TabsList>
               
               <TabsContent value="analysis" className="flex-1 overflow-hidden m-0 p-0">
                 <ScrollArea className="h-full">
                   <div className="p-6 space-y-6">
                     {selectedLocation ? (
-                      <div className="space-y-6">
+                      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                         <div className="space-y-4">
-                          <h3 className="text-lg md:text-xl font-black uppercase tracking-tight">{selectedLocation.name}</h3>
+                          <h3 className="text-lg font-black uppercase tracking-tight leading-tight">{selectedLocation.name}</h3>
                           <div className="space-y-2">
                             <div className="flex justify-between text-[10px] uppercase font-black opacity-60">
                               <span>AI Risk Probability</span>
-                              <span className="text-red-500">{simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%</span>
+                              <span className={selectedLocation.ai?.riskScore > 70 ? 'text-red-500' : 'text-blue-400'}>
+                                {simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%
+                              </span>
                             </div>
-                            <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-2 bg-white/5" />
+                            <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-1.5 bg-white/5" />
                           </div>
                         </div>
 
                         <div className="space-y-4">
                           <h5 className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.3em] border-b border-white/5 pb-2 flex items-center gap-2">
-                            <Brain className="w-3.5 h-3.5 text-purple-500" /> Explainable AI
+                            <Brain className="w-3.5 h-3.5 text-purple-500" /> Tactical Insights
                           </h5>
                           <div className="space-y-2">
                             {(simResult?.contributingFactors || selectedLocation.ai?.contributingFactors)?.map((f: string, i: number) => (
-                              <div key={i} className="text-[10px] p-3 rounded-2xl bg-white/[0.04] border border-white/5 font-bold">
+                              <div key={i} className="text-[10px] p-3 rounded-2xl bg-white/[0.04] border border-white/5 font-bold leading-relaxed">
                                 {f}
                               </div>
                             ))}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-3 pt-2">
                           <Button 
                             className="h-12 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-2xl shadow-xl transition-all"
                             onClick={handleEvacuationPlan}
                             disabled={isPlanning}
                           >
                             {isPlanning ? <RefreshCw className="w-3.5 h-3.5 mr-2 animate-spin" /> : <Navigation className="w-3.5 h-3.5 mr-2" />}
-                            Evacuation
+                            Evac
                           </Button>
                           <Button 
                             variant="outline"
@@ -490,9 +487,9 @@ export default function MissionControlDashboard() {
                         </div>
                       </div>
                     ) : (
-                      <div className="text-center py-20 opacity-10 flex flex-col items-center">
-                        <Activity className="w-10 h-10 mb-4 animate-pulse" />
-                        <p className="text-[9px] uppercase font-black tracking-[0.3em]">Select Sector</p>
+                      <div className="text-center py-20 opacity-20 flex flex-col items-center justify-center h-full">
+                        <Activity className="w-12 h-12 mb-4 animate-pulse" />
+                        <p className="text-[9px] uppercase font-black tracking-[0.4em]">Sector Analysis Pending</p>
                       </div>
                     )}
                   </div>
@@ -502,35 +499,48 @@ export default function MissionControlDashboard() {
               <TabsContent value="simulator" className="flex-1 overflow-hidden m-0 p-0">
                 <ScrollArea className="h-full">
                   <div className="p-6 space-y-6">
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-[10px] font-black uppercase">
-                        <span>Temperature</span>
-                        <span className="text-red-500">{simValues.temp}°C</span>
+                    <div className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                          <span>Temperature</span>
+                          <span className="text-red-500">{simValues.temp}°C</span>
+                        </div>
+                        <Slider 
+                          value={[simValues.temp]} 
+                          onValueChange={([v]) => setSimValues(s => ({...s, temp: v}))}
+                          max={50} step={1}
+                        />
                       </div>
-                      <Slider 
-                        value={[simValues.temp]} 
-                        onValueChange={([v]) => setSimValues(s => ({...s, temp: v}))}
-                        max={50} step={1}
-                      />
-                    </div>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-[10px] font-black uppercase">
-                        <span>Wind Speed</span>
-                        <span className="text-blue-400">{simValues.wind} km/h</span>
+                      <div className="space-y-4">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                          <span>Wind Momentum</span>
+                          <span className="text-blue-400">{simValues.wind} km/h</span>
+                        </div>
+                        <Slider 
+                          value={[simValues.wind]} 
+                          onValueChange={([v]) => setSimValues(s => ({...s, wind: v}))}
+                          max={100} step={1}
+                        />
                       </div>
-                      <Slider 
-                        value={[simValues.wind]} 
-                        onValueChange={([v]) => setSimValues(s => ({...s, wind: v}))}
-                        max={100} step={1}
-                      />
+                      <div className="space-y-4">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                          <span>Humidity Deficit</span>
+                          <span className="text-green-500">{simValues.humidity}%</span>
+                        </div>
+                        <Slider 
+                          value={[simValues.humidity]} 
+                          onValueChange={([v]) => setSimValues(s => ({...s, humidity: v}))}
+                          max={100} step={1}
+                        />
+                      </div>
                     </div>
                     <Button 
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 rounded-2xl text-[10px] font-black uppercase tracking-widest"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-14 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-2xl transition-all"
                       onClick={handleRunSimulation}
                       disabled={isSimulating}
                     >
                       {isSimulating ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Brain className="w-4 h-4 mr-2" />}
-                      Recalculate Probability
+                      Recalculate Tactical Risk
                     </Button>
                   </div>
                 </ScrollArea>
@@ -542,10 +552,10 @@ export default function MissionControlDashboard() {
       
       <footer className="h-10 border-t border-white/5 bg-black/80 px-4 md:px-6 flex items-center justify-between text-[7px] md:text-[9px] text-muted-foreground font-mono uppercase tracking-[0.2em] backdrop-blur-xl shrink-0">
         <div className="flex items-center gap-4 md:gap-10">
-          <span className="flex items-center gap-1.5 md:gap-2.5 font-bold"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Live Feed</span>
-          <span className="hidden xs:flex items-center gap-1.5 md:gap-2.5 font-bold"><div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" /> Satellite</span>
+          <span className="flex items-center gap-1.5 md:gap-2.5 font-bold text-white/40"><div className="w-1 h-1 rounded-full bg-green-500" /> VIIRS Satellite Feed</span>
+          <span className="hidden xs:flex items-center gap-1.5 md:gap-2.5 font-bold text-white/40"><div className="w-1 h-1 rounded-full bg-blue-500" /> LPU Inference Active</span>
         </div>
-        <div className="opacity-30 tracking-[0.3em] md:tracking-[0.6em] font-black">FireMind v2.0</div>
+        <div className="opacity-30 tracking-[0.6em] font-black">FIREMIND COMMAND v2.0</div>
       </footer>
     </div>
   );
