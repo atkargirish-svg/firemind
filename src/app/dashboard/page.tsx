@@ -35,7 +35,6 @@ import { generateEvacuationRoute, type EvacuationOutput } from '@/ai/flows/evacu
 import { predictWildfireRisk } from '@/ai/flows/predict-wildfire-flow';
 import { useToast } from '@/hooks/use-toast';
 import { seedDemoData } from '@/lib/demo-data-seeder';
-import Chatbot from '@/components/Chatbot';
 import type { GisMapHandle } from '@/components/GisMap';
 import { jsPDF } from 'jspdf';
 
@@ -502,9 +501,6 @@ export default function MissionControlDashboard() {
         </div>
         <div className="opacity-30 tracking-[0.3em] md:tracking-[0.6em] font-black">FireMind v2.0</div>
       </footer>
-      
-      {/* Dynamic Chatbot Window */}
-      <Chatbot />
     </div>
   );
 }
