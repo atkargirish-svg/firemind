@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo, useRef } from 'react';
@@ -36,12 +35,12 @@ import { useToast } from '@/hooks/use-toast';
 import { seedDemoData } from '@/lib/demo-data-seeder';
 import type { GisMapHandle } from '@/components/GisMap';
 import { jsPDF } from 'jspdf';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const GisMap = dynamic(() => import('@/components/GisMap'), { 
   ssr: false,
   loading: () => (
-    <div className="flex flex-col items-center justify-center h-full opacity-40 bg-[#0a0a0b]">
+    <div className="flex flex-col items-center justify-center h-full opacity-40 bg-black/20 backdrop-blur-md rounded-3xl">
       <MapIcon className="w-16 h-16 mb-4 animate-pulse text-red-500" />
       <p className="font-headline font-bold uppercase tracking-[0.2em] text-xs text-white text-center">Satellite Uplink Initializing...</p>
     </div>
@@ -67,7 +66,6 @@ export default function MissionControlDashboard() {
     const tempFactor = Math.max(0, (simValues.temp - 20) * 0.15);
     const windFactor = simValues.wind * 0.08;
     const humidityFactor = Math.max(0, (50 - simValues.humidity) * 0.05);
-    // Return radius in KM
     return Math.max(1.0, Math.min(10.0, base + tempFactor + windFactor + humidityFactor));
   }, [simValues]);
 
@@ -101,8 +99,7 @@ export default function MissionControlDashboard() {
 
   const handleDownloadReport = async () => {
     if (!selectedLocation) return;
-    
-    toast({ title: "Generating Mission Report", description: "Assembling tactical data..." });
+    toast({ title: "Generating Mission Report", description: "Assembling tactical brief..." });
 
     try {
       const doc = new jsPDF('p', 'mm', 'a4');
@@ -110,7 +107,6 @@ export default function MissionControlDashboard() {
       const risk = simResult || selectedLocation.ai;
       const riskColor = risk?.riskScore > 70 ? [220, 38, 38] : risk?.riskScore > 40 ? [234, 179, 8] : [34, 197, 94];
 
-      // Header
       doc.setFillColor(10, 10, 12);
       doc.rect(0, 0, 210, 50, 'F');
       doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
@@ -121,43 +117,16 @@ export default function MissionControlDashboard() {
       doc.text("FIREMIND", 20, 28);
       doc.setFontSize(10);
       doc.text("TACTICAL MISSION BRIEFING // V2.0.4", 20, 38);
-      doc.setFontSize(8);
-      doc.text(`UID: ${selectedLocation.id.toUpperCase()}`, 190, 18, { align: 'right' });
-      doc.text(`TIMESTAMP: ${new Date().toISOString()}`, 190, 24, { align: 'right' });
 
-      // Information Block
       doc.setFillColor(245, 245, 247);
       doc.rect(10, 60, 190, 35, 'F');
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(14);
       doc.text(selectedLocation.name.toUpperCase(), 15, 75);
-      doc.setFontSize(9);
-      doc.text(`COORDINATES: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`, 15, 85);
-
-      doc.setFillColor(riskColor[0], riskColor[1], riskColor[2]);
-      doc.rect(140, 65, 55, 25, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(22);
-      doc.text(`${risk?.riskScore || 0}%`, 167.5, 83, { align: 'center' });
-      doc.setFontSize(8);
-      doc.text(risk?.classification?.toUpperCase() || "ANALYZING", 167.5, 88, { align: 'center' });
-
-      // Map Visual
-      doc.setTextColor(10, 10, 12);
-      doc.setFontSize(10);
-      doc.text("TARGET SECTOR VISUAL", 10, 105);
+      
       if (mapImage) {
         doc.addImage(mapImage, 'PNG', 10, 110, 190, 80);
       }
-
-      // Metrics
-      let yPos = 205;
-      doc.setFontSize(10);
-      doc.text("ATMOSPHERIC METRICS", 15, yPos);
-      doc.setFontSize(9);
-      doc.text(`Temperature: ${selectedLocation.weather?.temp?.toFixed(1) || '--'}°C`, 15, yPos + 10);
-      doc.text(`Humidity: ${selectedLocation.weather?.humidity || '--'}%`, 15, yPos + 18);
-      doc.text(`Wind: ${selectedLocation.weather?.wind?.toFixed(1) || '--'} km/h`, 15, yPos + 26);
 
       doc.save(`FIREMIND_REPORT_${selectedLocation.name.replace(/\s/g, '_')}.pdf`);
       toast({ title: "Report Ready", description: "Tactical brief saved to device." });
@@ -171,7 +140,7 @@ export default function MissionControlDashboard() {
     try {
       await seedDemoData(db);
       toast({ title: "Snapshot Synced", description: "Global thermal registry updated." });
-    } catch (e: any) {
+    } catch (e) {
       toast({ variant: "destructive", title: "Seeding Failed" });
     } finally {
       setIsSeeding(false);
@@ -183,28 +152,17 @@ export default function MissionControlDashboard() {
     try {
       const result = await syncRealWorldData();
       if (!result.success || !result.data) throw new Error(result.error);
-
       const batch = writeBatch(db);
       const oldHotspots = await getDocs(collection(db, 'hotspots'));
       oldHotspots.forEach(d => batch.delete(d.ref));
       const oldLocations = await getDocs(collection(db, 'locations'));
       oldLocations.forEach(d => batch.delete(d.ref));
-
       result.data.forEach((point: any) => {
         const locRef = doc(db, 'locations', point.id);
         batch.set(locRef, { ...point, updatedAt: serverTimestamp() });
         const hsRef = doc(db, 'hotspots', `hs-${point.id}`);
-        batch.set(hsRef, {
-          id: `hs-${point.id}`,
-          locationId: point.id,
-          latitude: point.latitude,
-          longitude: point.longitude,
-          intensity: point.intensity,
-          isActive: true,
-          detectionTime: point.detectionTime
-        });
+        batch.set(hsRef, { ...point, id: `hs-${point.id}`, locationId: point.id, isActive: true });
       });
-
       await batch.commit();
       toast({ title: "Live Satellite Sync Complete" });
     } catch (e: any) {
@@ -234,79 +192,84 @@ export default function MissionControlDashboard() {
 
   return (
     <div className="min-h-screen bg-[#050506] text-white flex flex-col font-body overflow-hidden">
-      <header className="border-b border-white/5 bg-black/80 backdrop-blur-2xl sticky top-0 z-50 shrink-0">
-        <div className="max-w-[1920px] mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="hover:opacity-70 transition-opacity">
-              <ChevronLeft className="w-5 h-5 text-white/50" />
-            </Link>
-            <div className="bg-red-600 p-1.5 rounded-lg">
+      {/* Background Ambience */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-red-900/10 blur-[150px] rounded-full opacity-30 animate-pulse-slow" />
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-900/10 blur-[150px] rounded-full opacity-30" />
+      </div>
+
+      <header className="relative z-50 h-16 glass-bubble m-4 mb-2 rounded-[2rem] flex items-center justify-between px-6 border border-white/10 mx-4">
+        <div className="flex items-center gap-4">
+          <Link href="/" className="hover:opacity-70 transition-opacity">
+            <div className="bg-white/10 p-2 rounded-full backdrop-blur-md border border-white/10">
+              <ChevronLeft className="w-4 h-4 text-white/50" />
+            </div>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="bg-red-600 p-2 rounded-xl shadow-[0_0_20px_rgba(220,38,38,0.4)]">
               <Flame className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-xl font-black tracking-tighter font-headline uppercase">
-              FIREMIND
-              <span className="hidden sm:inline-block ml-3 text-[9px] bg-white/5 border border-white/10 px-2 py-0.5 rounded-full font-mono text-muted-foreground">
-                OPS v2.0
-              </span>
-            </h1>
+            <h1 className="text-xl font-black tracking-tighter uppercase font-headline">FIREMIND OPS</h1>
           </div>
-          
-          <div className="flex items-center gap-3">
-            <Button 
-              size="sm" 
-              variant="outline"
-              className="h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-3 border-white/10 bg-white/5"
-              onClick={handleSeedSnapshot}
-              disabled={isSeeding}
-            >
-              <Database className={`w-3 h-3 mr-2 ${isSeeding ? 'animate-spin' : ''}`} />
-              Snapshot
-            </Button>
-            <Button 
-              size="sm" 
-              className={`h-8 rounded-lg text-[9px] font-black uppercase tracking-widest px-4 ${isSyncing ? 'bg-blue-900 animate-pulse' : 'bg-blue-600 hover:bg-blue-700'}`}
-              onClick={handleGlobalSync}
-              disabled={isSyncing}
-            >
-              {isSyncing ? <RefreshCw className="w-3 h-3 mr-2 animate-spin" /> : <Radio className="w-3 h-3 mr-2" />}
-              {isSyncing ? 'Syncing' : 'Sync Link'}
-            </Button>
-          </div>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            className="h-10 rounded-full text-[10px] font-black uppercase tracking-widest px-6 glass-bubble border-white/5"
+            onClick={handleSeedSnapshot}
+            disabled={isSeeding}
+          >
+            <Database className={`w-3.5 h-3.5 mr-2 ${isSeeding ? 'animate-spin' : ''}`} />
+            Snapshot
+          </Button>
+          <Button 
+            className={`h-10 rounded-full text-[10px] font-black uppercase tracking-widest px-6 ${isSyncing ? 'bg-blue-900 animate-pulse' : 'bg-blue-600 hover:bg-blue-700'} shadow-lg`}
+            onClick={handleGlobalSync}
+            disabled={isSyncing}
+          >
+            {isSyncing ? <RefreshCw className="w-3.5 h-3.5 mr-2 animate-spin" /> : <Radio className="w-3.5 h-3.5 mr-2" />}
+            Sync Link
+          </Button>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-56px)] overflow-hidden">
+      <main className="relative z-10 flex-1 w-full p-4 grid grid-cols-12 gap-4 lg:h-[calc(100vh-100px)] overflow-hidden">
         
-        {/* Left Sidebar */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-4 h-full overflow-hidden order-2 lg:order-1">
-          <Card className="bg-white/[0.01] border-white/10 flex-1 flex flex-col overflow-hidden rounded-2xl">
-            <CardHeader className="p-3 border-b border-white/5 flex flex-row items-center justify-between shrink-0 bg-white/[0.02]">
-              <CardTitle className="text-[9px] font-black uppercase tracking-[0.2em] flex items-center gap-2 text-blue-400">
-                <Activity className="w-3.5 h-3.5" /> Thermal Registry
-              </CardTitle>
-              <Badge variant="outline" className="text-[8px] bg-red-500/10 text-red-500 border-red-500/20 px-1.5 py-0">
-                {locations?.length || 0} Sectors
-              </Badge>
+        {/* Left Sidebar: Thermal Registry */}
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-full overflow-hidden order-2 lg:order-1">
+          <Card className="glass-bubble rounded-[2.5rem] flex-1 flex flex-col overflow-hidden border-white/10">
+            <CardHeader className="p-5 border-b border-white/5 bg-white/5 shrink-0">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2 text-blue-400">
+                  <Activity className="w-4 h-4" /> Thermal Registry
+                </CardTitle>
+                <Badge className="bg-red-500/20 text-red-500 border-red-500/30 text-[9px] rounded-full px-3">
+                  {locations?.length || 0} SECTORS
+                </Badge>
+              </div>
             </CardHeader>
             <CardContent className="p-0 flex-1 overflow-hidden">
               <ScrollArea className="h-full">
-                <div className="p-3 space-y-2">
+                <div className="p-4 space-y-3">
                   {locations?.map((loc) => (
-                    <div 
+                    <motion.div 
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                       key={loc.id} 
                       onClick={() => { setSelectedLocation(loc); setEvacuationPlan(null); setSimResult(null); }}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden ${selectedLocation?.id === loc.id ? 'bg-red-600/10 border-red-500/40' : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.05]'}`}
+                      className={`p-4 rounded-[2rem] border transition-all cursor-pointer relative overflow-hidden glass-bubble-hover ${selectedLocation?.id === loc.id ? 'bg-red-600/20 border-red-500/50 ring-1 ring-red-500/50' : 'bg-white/5 border-white/5'}`}
                     >
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-[7px] font-mono opacity-30 uppercase tracking-widest">{loc.detectionTime}</span>
-                        <div className={`w-1 h-1 rounded-full ${loc.ai?.riskScore > 75 ? 'bg-red-500 animate-pulse' : 'bg-green-500'}`} />
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-[8px] font-mono opacity-40 uppercase tracking-widest">{loc.detectionTime}</span>
+                        <div className={`w-2 h-2 rounded-full ${loc.ai?.riskScore > 75 ? 'bg-red-500 animate-pulse neon-glow-red' : 'bg-green-500'}`} />
                       </div>
-                      <h4 className="text-[11px] font-bold truncate mb-1.5 uppercase tracking-tight">{loc.name}</h4>
-                      <div className="flex gap-3 text-[9px] font-mono opacity-60">
-                        <div className="flex items-center gap-1"><Thermometer className="w-3 h-3 text-red-500/70" /> {loc.weather?.temp?.toFixed(0)}°</div>
-                        <div className="flex items-center gap-1"><Wind className="w-3 h-3 text-blue-400/70" /> {loc.weather?.wind?.toFixed(0)}km</div>
+                      <h4 className="text-[12px] font-black truncate mb-2 uppercase tracking-tight">{loc.name}</h4>
+                      <div className="flex gap-4 text-[10px] font-mono opacity-60">
+                        <div className="flex items-center gap-1.5"><Thermometer className="w-3.5 h-3.5 text-red-500" /> {loc.weather?.temp?.toFixed(0)}°C</div>
+                        <div className="flex items-center gap-1.5"><Wind className="w-3.5 h-3.5 text-blue-400" /> {loc.weather?.wind?.toFixed(0)}KM</div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </ScrollArea>
@@ -314,9 +277,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: Map */}
+        {/* Center: Map HUB */}
         <div className="col-span-12 lg:col-span-6 flex flex-col gap-4 h-full overflow-hidden order-1 lg:order-2">
-          <Card className="flex-[4] bg-black/40 border-white/10 overflow-hidden relative rounded-2xl border-2">
+          <div className="flex-1 glass-bubble rounded-[3rem] overflow-hidden border-2 border-white/10 relative shadow-2xl">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -327,22 +290,22 @@ export default function MissionControlDashboard() {
               selectedLocation={selectedLocation}
               simSpreadRadius={spreadRadius}
             />
-          </Card>
+          </div>
           
-          <Card className="flex-1 min-h-[8rem] bg-white/[0.01] border-white/10 rounded-2xl overflow-hidden hidden lg:block border shadow-2xl">
-            <CardHeader className="p-3 py-1.5 border-b border-white/5 flex flex-row items-center justify-between bg-white/[0.02]">
-              <CardTitle className="text-[8px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
-                <ShieldAlert className="w-3 h-3" /> Tactical Stream
+          <Card className="h-44 glass-bubble rounded-[2.5rem] overflow-hidden hidden lg:block border-white/10">
+            <CardHeader className="p-4 border-b border-white/5 bg-white/5">
+              <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
+                <ShieldAlert className="w-3.5 h-3.5" /> Tactical Intel Stream
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-32">
-                <div className="p-3 space-y-1.5">
-                  {alerts?.slice(0, 4).map((alert) => (
-                    <div key={alert.id} className="flex gap-3 text-[9px] p-2 rounded-lg bg-red-500/5 border border-red-500/10 items-center">
-                      <AlertTriangle className="w-2.5 h-2.5 text-red-500 shrink-0" />
-                      <p className="text-white/70 font-bold truncate tracking-tight">{alert.message}</p>
-                      <span className="ml-auto text-[7px] opacity-30 font-mono">{new Date(alert.timestamp).toLocaleTimeString()}</span>
+              <ScrollArea className="h-28">
+                <div className="p-4 space-y-2">
+                  {alerts?.slice(0, 5).map((alert) => (
+                    <div key={alert.id} className="flex gap-4 text-[10px] p-3 rounded-2xl bg-white/5 border border-white/5 items-center">
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                      <p className="text-white/80 font-bold truncate tracking-tight">{alert.message}</p>
+                      <span className="ml-auto text-[8px] opacity-30 font-mono">{new Date(alert.timestamp).toLocaleTimeString()}</span>
                     </div>
                   ))}
                 </div>
@@ -351,70 +314,70 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Right Panel */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-4 h-full overflow-hidden order-3 lg:order-3">
-          <Card className="bg-white/[0.01] border-white/10 flex-1 shadow-2xl backdrop-blur-2xl rounded-2xl overflow-hidden flex flex-col border">
+        {/* Right Panel: AI & Simulation */}
+        <div className="col-span-12 lg:col-span-3 flex flex-col h-full overflow-hidden order-3 lg:order-3">
+          <Card className="glass-bubble rounded-[2.5rem] flex-1 overflow-hidden flex flex-col border-white/10">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
-              <TabsList className="bg-white/5 w-full rounded-none h-10 border-b border-white/10 p-1">
-                <TabsTrigger value="analysis" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg">Intel</TabsTrigger>
-                <TabsTrigger value="simulator" className="flex-1 text-[8px] font-black uppercase tracking-widest rounded-lg">Sim</TabsTrigger>
+              <TabsList className="bg-white/5 w-full rounded-none h-14 border-b border-white/10 p-2">
+                <TabsTrigger value="analysis" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-red-500">Mission Intel</TabsTrigger>
+                <TabsTrigger value="simulator" className="flex-1 text-[10px] font-black uppercase tracking-widest rounded-full data-[state=active]:bg-white/10 data-[state=active]:text-blue-500">Spread Sim</TabsTrigger>
               </TabsList>
               
               <TabsContent value="analysis" className="flex-1 overflow-hidden m-0 p-0">
                 <ScrollArea className="h-full">
-                  <div className="p-4 space-y-5">
+                  <div className="p-6 space-y-6">
                     {selectedLocation ? (
-                      <div className="space-y-5">
-                        <div className="space-y-3">
-                          <h3 className="text-sm font-black uppercase tracking-tight border-l-2 border-red-600 pl-3">{selectedLocation.name}</h3>
-                          <div className="bg-black/40 p-4 rounded-xl border border-white/5 shadow-inner relative overflow-hidden">
-                            <div className="flex justify-between text-[9px] uppercase font-black mb-2 tracking-widest">
+                      <div className="space-y-6">
+                        <div className="space-y-4">
+                          <h3 className="text-lg font-black uppercase tracking-tighter border-l-4 border-red-600 pl-4">{selectedLocation.name}</h3>
+                          <div className="glass-bubble p-6 rounded-[2rem] border-white/5 relative overflow-hidden">
+                            <div className="flex justify-between text-[10px] uppercase font-black mb-3 tracking-[0.2em]">
                               <span className="text-muted-foreground">Tactical Risk Index</span>
                               <span className={selectedLocation.ai?.riskScore > 70 ? 'text-red-500' : 'text-blue-400'}>
                                 {simResult?.riskScore || selectedLocation.ai?.riskScore || 0}%
                               </span>
                             </div>
-                            <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-1 bg-white/5" />
+                            <Progress value={simResult?.riskScore || selectedLocation.ai?.riskScore || 0} className="h-2 bg-white/10 rounded-full" />
                           </div>
                         </div>
 
-                        <div className="space-y-3">
-                          <h5 className="text-[8px] font-black text-muted-foreground uppercase tracking-[0.3em] flex items-center gap-2">
-                            <Activity className="w-3 h-3 text-purple-500" /> Neural insights
+                        <div className="space-y-4">
+                          <h5 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em] flex items-center gap-2">
+                            <Brain className="w-4 h-4 text-purple-500" /> Neural insights
                           </h5>
-                          <div className="grid gap-2">
+                          <div className="grid gap-3">
                             {(simResult?.contributingFactors || selectedLocation.ai?.contributingFactors)?.map((f: string, i: number) => (
-                              <div key={i} className="text-[9px] p-2.5 rounded-lg bg-white/[0.03] border border-white/5 font-bold leading-relaxed shadow-lg flex items-start gap-2">
-                                <span className="text-red-600 text-[10px]">›</span>
+                              <div key={i} className="text-[10px] p-4 rounded-[1.5rem] glass-bubble border-white/5 font-bold leading-relaxed shadow-lg flex items-start gap-3">
+                                <span className="text-red-600 text-[12px]">›</span>
                                 {f}
                               </div>
                             ))}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 pt-4">
+                        <div className="grid grid-cols-2 gap-4 pt-6">
                           <Button 
-                            className="h-10 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[9px] rounded-xl shadow-2xl"
+                            className="h-14 bg-white text-black hover:bg-white/90 font-black uppercase tracking-widest text-[10px] rounded-2xl shadow-xl"
                             onClick={handleEvacuationPlan}
                             disabled={isPlanning}
                           >
-                            {isPlanning ? <RefreshCw className="w-3 h-3 mr-2 animate-spin" /> : <Navigation className="w-3 h-3 mr-2" />}
+                            {isPlanning ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Navigation className="w-4 h-4 mr-2" />}
                             Evac
                           </Button>
                           <Button 
-                            variant="outline"
-                            className="h-10 border-white/10 hover:bg-white/5 font-black uppercase tracking-widest text-[9px] rounded-xl text-white/70"
+                            variant="ghost"
+                            className="h-14 glass-bubble border-white/10 hover:bg-white/10 font-black uppercase tracking-widest text-[10px] rounded-2xl text-white"
                             onClick={handleDownloadReport}
                           >
-                            <Download className="w-3 h-3 mr-2" />
-                            Report
+                            <Download className="w-4 h-4 mr-2" />
+                            Brief
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <div className="text-center py-20 opacity-10 flex flex-col items-center justify-center h-full space-y-4">
-                        <Activity className="w-12 h-12" />
-                        <p className="text-[8px] uppercase font-black tracking-[0.5em]">Awaiting Telemetry</p>
+                      <div className="text-center py-20 opacity-20 flex flex-col items-center justify-center h-full space-y-6">
+                        <Activity className="w-16 h-16" />
+                        <p className="text-[10px] uppercase font-black tracking-[0.5em]">Awaiting Telemetry</p>
                       </div>
                     )}
                   </div>
@@ -423,36 +386,36 @@ export default function MissionControlDashboard() {
 
               <TabsContent value="simulator" className="flex-1 overflow-hidden m-0 p-0">
                 <ScrollArea className="h-full">
-                  <div className="p-4 space-y-6">
-                    <div className="bg-black/20 p-4 rounded-xl border border-white/5 space-y-6">
+                  <div className="p-6 space-y-8">
+                    <div className="glass-bubble p-6 rounded-[2.5rem] border-white/10 space-y-8">
                       <div className="space-y-4">
-                        <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-red-500/80">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-red-500/80">
                           <span>Thermal Index</span>
                           <span>{simValues.temp}°C</span>
                         </div>
-                        <Slider value={[simValues.temp]} onValueChange={([v]) => setSimValues(s => ({...s, temp: v}))} max={50} step={1} />
+                        <Slider value={[simValues.temp]} onValueChange={([v]) => setSimValues(s => ({...s, temp: v}))} max={50} step={1} className="py-2" />
                       </div>
                       <div className="space-y-4">
-                        <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-blue-400/80">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-blue-400/80">
                           <span>Wind Velocity</span>
                           <span>{simValues.wind} km/h</span>
                         </div>
-                        <Slider value={[simValues.wind]} onValueChange={([v]) => setSimValues(s => ({...s, wind: v}))} max={100} step={1} />
+                        <Slider value={[simValues.wind]} onValueChange={([v]) => setSimValues(s => ({...s, wind: v}))} max={100} step={1} className="py-2" />
                       </div>
                       <div className="space-y-4">
-                        <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-green-500/80">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-green-500/80">
                           <span>Humidity Deficit</span>
                           <span>{simValues.humidity}%</span>
                         </div>
-                        <Slider value={[simValues.humidity]} onValueChange={([v]) => setSimValues(s => ({...s, humidity: v}))} max={100} step={1} />
+                        <Slider value={[simValues.humidity]} onValueChange={([v]) => setSimValues(s => ({...s, humidity: v}))} max={100} step={1} className="py-2" />
                       </div>
                     </div>
                     <Button 
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-2xl"
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white h-16 rounded-[2rem] text-[10px] font-black uppercase tracking-widest shadow-2xl transition-transform active:scale-95"
                       onClick={handleRunSimulation}
                       disabled={isSimulating}
                     >
-                      {isSimulating ? <RefreshCw className="w-3 h-3 mr-2 animate-spin" /> : <Brain className="w-3 h-3 mr-2" />}
+                      {isSimulating ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Brain className="w-4 h-4 mr-2" />}
                       Recalculate AI Vectors
                     </Button>
                   </div>
@@ -463,12 +426,12 @@ export default function MissionControlDashboard() {
         </div>
       </main>
       
-      <footer className="h-8 border-t border-white/5 bg-black/90 px-4 flex items-center justify-between text-[8px] text-muted-foreground font-mono uppercase tracking-[0.2em] shrink-0">
+      <footer className="h-10 glass-bubble m-4 mt-0 rounded-full px-6 flex items-center justify-between text-[9px] text-muted-foreground font-mono uppercase tracking-[0.2em] shrink-0 border border-white/5">
         <div className="flex items-center gap-6">
-          <span className="flex items-center gap-2 text-green-500/50"><div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" /> VIIRS Link Online</span>
-          <span className="flex items-center gap-2 text-blue-500/50"><div className="w-1 h-1 rounded-full bg-blue-500" /> Neural Engine Active</span>
+          <span className="flex items-center gap-2 text-green-500/50"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> SATELLITE LINK ACTIVE</span>
+          <span className="flex items-center gap-2 text-blue-500/50"><div className="w-1.5 h-1.5 rounded-full bg-blue-500" /> NEURAL CORE ONLINE</span>
         </div>
-        <div className="opacity-20 font-black italic">FIREMIND COMMAND SYSTEM</div>
+        <div className="opacity-30 font-black italic tracking-tighter">FIREMIND COMMAND SYSTEM v2.5</div>
       </footer>
     </div>
   );
