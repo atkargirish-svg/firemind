@@ -337,10 +337,9 @@ export default function MissionControlDashboard() {
         </div>
       </header>
 
-      {/* Optimized Laptop Grid Container */}
       <main className="flex-1 max-w-[1920px] mx-auto w-full p-4 md:p-6 grid grid-cols-12 gap-4 md:gap-6 lg:h-[calc(100vh-64px)] overflow-hidden">
         
-        {/* Left Sidebar: Registry - Boxed & Professional */}
+        {/* Left Sidebar: Registry */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 h-full overflow-hidden order-2 lg:order-1">
           <Card className="bg-white/[0.02] border-white/5 flex-1 flex flex-col overflow-hidden rounded-3xl shadow-2xl backdrop-blur-md">
             <CardHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between shrink-0">
@@ -379,9 +378,9 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Center: The Map Box - Optimized for Laptop View */}
+        {/* Center: The Map Box - Adjusted Flex for Square Look */}
         <div className="col-span-12 lg:col-span-6 flex flex-col gap-6 h-full overflow-hidden order-1 lg:order-2">
-          <Card className="flex-1 bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl border border-white/10 group">
+          <Card className="flex-[3] bg-white/[0.02] border-white/5 overflow-hidden relative shadow-2xl rounded-3xl border border-white/10 group">
             <GisMap 
               ref={mapRef}
               locations={locations || []} 
@@ -392,7 +391,6 @@ export default function MissionControlDashboard() {
               selectedLocation={selectedLocation}
               simSpreadRadius={spreadRadius}
             />
-            {/* Minimalist Overlay for Professional Vibe */}
             <div className="absolute top-4 right-14 z-10 hidden lg:block">
               <div className="bg-black/80 backdrop-blur-xl border border-white/10 px-4 py-2 rounded-2xl text-[9px] font-black uppercase tracking-widest flex items-center gap-3">
                 <span className="text-muted-foreground">Status:</span>
@@ -403,8 +401,8 @@ export default function MissionControlDashboard() {
             </div>
           </Card>
           
-          {/* Tactical Stream - Compacted for Laptop Heights */}
-          <Card className="h-32 bg-white/[0.02] border-white/5 rounded-3xl overflow-hidden hidden lg:block shrink-0">
+          {/* Tactical Stream - Slightly taller for balance */}
+          <Card className="flex-1 min-h-[12rem] bg-white/[0.02] border-white/5 rounded-3xl overflow-hidden hidden lg:block shrink-0">
             <CardHeader className="p-4 py-2 border-b border-white/5 flex flex-row items-center justify-between">
               <CardTitle className="text-[9px] font-black uppercase tracking-[0.3em] flex items-center gap-2 text-red-500">
                 <ShieldAlert className="w-3.5 h-3.5" /> Tactical Alerts
@@ -412,7 +410,7 @@ export default function MissionControlDashboard() {
               <span className="text-[8px] font-mono opacity-40 uppercase">Live Stream</span>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-20">
+              <ScrollArea className="h-40">
                 <div className="p-4 space-y-2">
                   {alerts?.slice(0, 5).map((alert) => (
                     <div key={alert.id} className="flex gap-4 text-[10px] p-2 px-3 rounded-xl bg-red-500/5 border border-red-500/10 items-center">
@@ -427,7 +425,7 @@ export default function MissionControlDashboard() {
           </Card>
         </div>
 
-        {/* Right Panel: Intelligence & Analysis - Boxed */}
+        {/* Right Panel: Intelligence & Analysis */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 h-full overflow-hidden order-3 lg:order-3">
           <Card className="bg-white/[0.02] border-white/5 flex-1 shadow-2xl backdrop-blur-md rounded-3xl overflow-hidden flex flex-col">
             <Tabs defaultValue="analysis" className="flex-1 flex flex-col">
@@ -560,3 +558,4 @@ export default function MissionControlDashboard() {
     </div>
   );
 }
+
